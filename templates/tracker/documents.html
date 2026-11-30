@@ -1,0 +1,171 @@
+{% extends "tracker/base.html" %}
+{% load static %}
+
+{% block title %}Reports &amp; Downloads — VoltTrack{% endblock %}
+{% block nav_docs %}aria-current="page"{% endblock %}
+
+{% block content %}
+<main id="main-content">
+  <div class="wrap">
+
+    <section aria-labelledby="docs-heading">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <p class="eyebrow">Document Management &amp; Downloads</p>
+          <h1 id="docs-heading">EV Reports &amp; Datasets</h1>
+          <p class="muted">Download official quarterly market reports, raw sales datasets, and vehicle technical brochures.</p>
+          <p class="muted"><strong>{{ total_docs }}</strong> document{{ total_docs|pluralize }} available. Your role: <span class="role-badge role-{{ user_role }}">{{ user_role }}</span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Upload Section (Visible to Editor & Admin) -->
+    {% if can_upload %}
+    <section style="background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 2rem;">
+      <h2 style="font-size: 1.3rem; margin-top: 0; margin-bottom: 0.5rem;">Upload New EV Document / Report</h2>
+      <p class="muted" style="font-size: 0.9rem; margin-bottom: 1.25rem;">
+        Upload quarterly sales summaries, datasets (CSV/Excel), or technical specification sheets.
+      </p>
+
+      <form method="post" action="{% url 'tracker:document_upload' %}" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+
+        {% if upload_form.errors %}
+          <div class="alert-box alert-error">
+            <strong>Upload Error:</strong>
+            <ul style="margin-top: 0.35rem; margin-left: 1.25rem;">
+              {% for field in upload_form %}
+                {% for error in field.errors %}
+                  <li>{{ field.label }}: {{ error }}</li>
+                {% endfor %}
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+          <div class="form-row">
+            <label for="{{ upload_form.title.id_for_label }}">Document Title *</label>
+            {{ upload_form.title }}
+          </div>
+
+          <div class="form-row">
+            <label for="{{ upload_form.category.id_for_label }}">Category *</label>
+            {{ upload_form.category }}
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label for="{{ upload_form.description.id_for_label }}">Summary / Description</label>
+          {{ upload_form.description }}
+        </div>
+
+        <div class="form-row">
+          <label for="{{ upload_form.file.id_for_label }}">Select File *</label>
+          {{ upload_form.file }}
+          <span class="hint">Allowed: <strong>.pdf, .csv, .xlsx, .docx, .png, .jpg, .json</strong> (Maximum size: <strong>10 MB</strong>)</span>
+        </div>
+
+        <div style="margin-top: 1rem;">
+          <button type="submit" class="btn">Upload File (request.FILES)</button>
+        </div>
+      </form>
+    </section>
+    {% endif %}
+
+    <!-- Filter & Search Bar -->
+    <section style="margin-bottom: 2rem; background: var(--color-surface); padding: 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-md);">
+      <form method="get" action="{% url 'tracker:document_list' %}" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+        <div style="flex: 2; min-width: 200px;">
+          <label for="search-q" style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">Search Documents</label>
+          <input type="text" id="search-q" name="q" value="{{ query }}" placeholder="Search by title or description..." style="margin: 0;">
+        </div>
+
+        <div style="flex: 1; min-width: 180px;">
+          <label for="filter-cat" style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">Filter by Category</label>
+          <select id="filter-cat" name="category" style="margin: 0;">
+            <option value="">All Categories</option>
+            {% for code, label in categories %}
+              <option value="{{ code }}" {% if selected_category == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <button type="submit" style="padding: 0.6rem 1.2rem;">Filter</button>
+          {% if query or selected_category %}
+            <a href="{% url 'tracker:document_list' %}" class="btn btn-secondary" style="margin-left: 0.5rem; text-decoration: none;">Reset</a>
+          {% endif %}
+        </div>
+      </form>
+    </section>
+
+    <!-- Documents Listing Table -->
+    <article aria-labelledby="table-heading">
+      <div class="table-scroll">
+        <table class="data-table">
+          <caption>Available EV Reports &amp; Downloadable Files</caption>
+          <thead>
+            <tr>
+              <th scope="col" style="width: 5%;">#</th>
+              <th scope="col" style="width: 30%;">Title &amp; Description</th>
+              <th scope="col" style="width: 18%;">Category</th>
+              <th scope="col" style="width: 8%; text-align: center;">Format</th>
+              <th scope="col" style="width: 10%;">Size</th>
+              <th scope="col" style="width: 12%;">Downloads</th>
+              <th scope="col" style="width: 17%; text-align: center;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for doc in documents %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>
+                  <strong>{{ doc.title }}</strong>
+                  {% if doc.description %}
+                    <p class="muted" style="font-size: 0.85rem; margin: 0.2rem 0 0 0;">{{ doc.description }}</p>
+                  {% endif %}
+                  <span class="muted" style="font-size: 0.75rem;">Uploaded {{ doc.uploaded_at|date:"M d, Y" }} by {{ doc.uploaded_by.username|default:"System" }}</span>
+                </td>
+                <td><span class="tag">{{ doc.get_category_display }}</span></td>
+                <td style="text-align: center;"><span class="badge" style="font-weight: bold; background: #e2e8f0;">{{ doc.extension|upper }}</span></td>
+                <td>{{ doc.size_formatted }}</td>
+                <td>
+                  <span style="font-weight: 600; color: var(--color-teal);">{{ doc.download_count }}</span> download{{ doc.download_count|pluralize }}
+                </td>
+                <td style="text-align: center; white-space: nowrap;">
+                  <a href="{% url 'tracker:document_download' doc.pk %}" class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.82rem; text-decoration: none;" title="Download file to computer">
+                    Download
+                  </a>
+                  <a href="{{ doc.file.url }}" target="_blank" class="action-link edit" style="margin-left: 0.35rem;" title="View or preview online">
+                    View
+                  </a>
+                  {% if can_delete %}
+                    <form method="post" action="{% url 'tracker:document_delete' doc.pk %}" style="display: inline; margin-left: 0.35rem;" onsubmit="return confirm('Permanently delete {{ doc.title }}?');">
+                      {% csrf_token %}
+                      <button type="submit" class="action-link delete" style="background: none; border: none; cursor: pointer; padding: 0;" title="Delete document">
+                        Delete
+                      </button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="7" style="text-align: center; padding: 2.5rem;">
+                  <p class="muted" style="font-size: 1.05rem; margin-bottom: 0.5rem;">No documents found matching your filter.</p>
+                  {% if can_upload %}
+                    <p class="muted" style="font-size: 0.9rem;">Use the upload form above to add reports, datasets, or brochures.</p>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+  </div>
+</main>
+{% endblock %}
+

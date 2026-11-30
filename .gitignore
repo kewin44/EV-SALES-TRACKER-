@@ -1,0 +1,22 @@
+# Python & Virtual Environment
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Django & Local Database
+*.log
+local_settings.py
+db.sqlite3-journal
+
+# User Uploaded Media (keep directory structure, ignore uploaded user files)
+media/profile_images/
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

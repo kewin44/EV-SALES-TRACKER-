@@ -1,0 +1,8 @@
+TATA MOTORS NEXON EV - TECHNICAL SPECIFICATION SHEET
+======================================================
+Battery Pack: 40.5 kWh High-Density Lithium-ion
+Certified Range: 465 km (MIDC)
+Electric Motor: Permanent Magnet Synchronous Motor (142.68 bhp / 215 Nm)
+Acceleration: 0-100 km/h in 8.9 seconds
+Fast Charging: 10% to 80% in 56 minutes via 50 kW DC Fast Charger
+Safety: 5-Star BNCAP Crash Test Rating

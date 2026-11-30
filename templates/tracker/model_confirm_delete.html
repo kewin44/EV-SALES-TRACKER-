@@ -1,0 +1,67 @@
+{% extends "tracker/base.html" %}
+{% load static %}
+
+{% block title %}Delete {{ ev.manufacturer.name }} {{ ev.name }} — VoltTrack{% endblock %}
+{% block nav_sales %}aria-current="page"{% endblock %}
+
+{% block content %}
+<main id="main-content">
+  <div class="wrap">
+
+    <section aria-labelledby="delete-heading">
+      <p class="eyebrow" style="color: #b91c1c;">Django ORM DELETE Operation</p>
+      <h1 id="delete-heading">Confirm Deletion</h1>
+      <p class="muted">Are you sure you want to permanently delete this EV record from the database?</p>
+    </section>
+
+    <div class="page-layout">
+      <div>
+        <div style="background: var(--color-surface); padding: 1.5rem; border: 1px solid var(--color-line); border-left: 4px solid #b91c1c; border-radius: var(--radius-md); margin-bottom: 2rem;">
+          <h2 style="margin-top: 0;">{{ ev.manufacturer.name }} — {{ ev.name }}</h2>
+          <table class="data-table" style="min-width: 100%; margin-top: 1rem;">
+            <tbody>
+              <tr>
+                <th style="width: 35%;">Segment</th>
+                <td><span class="tag">{{ ev.segment }}</span></td>
+              </tr>
+              <tr>
+                <th>Region</th>
+                <td>{{ ev.region }}</td>
+              </tr>
+              <tr>
+                <th>Units Sold</th>
+                <td><strong>{{ ev.units_sold|stringformat:",d" }}</strong></td>
+              </tr>
+              <tr>
+                <th>YoY Change</th>
+                <td>{{ ev.yoy_change }}</td>
+              </tr>
+              <tr>
+                <th>Quarter</th>
+                <td>{{ ev.quarter }}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <form method="post" style="margin-top: 1.5rem; display: flex; gap: 1rem; align-items: center;">
+            {% csrf_token %}
+            <button type="submit" class="btn" style="background-color: #b91c1c;">Yes, Confirm Delete</button>
+            <a href="{% url 'tracker:sales_data' %}" class="btn btn-secondary" style="text-decoration: none;">Cancel</a>
+          </form>
+        </div>
+      </div>
+
+      <aside aria-labelledby="orm-info-heading">
+        <h2 id="orm-info-heading">Django ORM Behind the Scenes</h2>
+        <ul>
+          <li><strong>Operation:</strong> DELETE</li>
+          <li><strong>Lookup:</strong> <code>ev = EVModel.objects.get(pk={{ ev.pk }})</code></li>
+          <li><strong>Action:</strong> <code>ev.delete()</code> executes an SQL <code>DELETE FROM tracker_evmodel WHERE id = {{ ev.pk }};</code></li>
+        </ul>
+      </aside>
+    </div>
+
+  </div>
+</main>
+{% endblock %}
+

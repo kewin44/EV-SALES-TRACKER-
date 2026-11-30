@@ -1,0 +1,116 @@
+{% extends "tracker/base.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block nav_home %}aria-current="page"{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">Electric vehicle sales tracker</p>
+        <h1>Watching India's EV market shift, one quarter at a time</h1>
+        <p class="muted">VoltTrack is a student project that collects and organizes electric vehicle sales figures across manufacturers and regions, so the numbers behind the shift to electric are easy to see and easy to check.</p>
+        <p>
+          <a class="btn" href="{% url 'tracker:sales_data' %}">View the sales data</a>
+          <a class="btn btn-secondary" href="{% url 'tracker:document_list' %}" style="margin-left: 0.5rem; background: rgba(255,255,255,0.85); text-decoration: none;">Reports &amp; Downloads</a>
+        </p>
+      </div>
+      <div class="hero-visual-stack">
+        <div class="hero-car-card">
+          <img src="{% static 'images/hero-ev-car.jpg' %}" alt="Sleek deep forest green electric compact SUV representing India's growing EV market">
+        </div>
+        <div class="stat-hero">
+          <p class="stat-number">{{ hero_stat }}</p>
+          <p class="stat-label">{{ hero_label }}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content">
+    <div class="wrap">
+
+      <section aria-labelledby="overview-heading">
+        <h2 id="overview-heading">Market snapshot</h2>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <p class="stat-number">{{ manufacturer_count }}</p>
+            <p class="muted">Manufacturers tracked</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-number">{{ avg_growth }}</p>
+            <p class="muted">Average YoY growth</p>
+          </div>
+          <div class="stat-card">
+            <p class="stat-number">{{ region_count }}</p>
+            <p class="muted">Regions covered</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="page-layout">
+        <article aria-labelledby="about-project-heading">
+          <h2 id="about-project-heading">About this project</h2>
+          <p>Electric vehicles are one of the fastest-changing categories in the auto industry, and the headlines rarely agree on how fast things are actually moving. VoltTrack was built to answer a simpler question: month by month, who is actually selling EVs, and how many?</p>
+          <p>The dataset behind this site covers {{ manufacturer_count }} manufacturers active in the Indian EV market — from mass-market hatchbacks to premium imports — tracked quarterly. It's a sample dataset built for this project rather than an official industry feed, but it's structured the same way a real sales tracker would be.</p>
+
+          <figure>
+            <img src="{% static 'images/quarterly-chart.svg' %}" alt="Bar chart showing EV units sold rising each quarter from about 9,400 units in Q1 2024 to 21,800 units in Q3 2025.">
+            <figcaption>Fig. 1 — Quarterly EV unit sales across all tracked manufacturers, Q1 2024 to Q3 2025.</figcaption>
+          </figure>
+
+          <h3>What's on this site</h3>
+          <ul class="plain">
+            {% for feature in site_features %}
+              <li>{{ feature }}</li>
+            {% endfor %}
+          </ul>
+        </article>
+
+        <aside aria-labelledby="quickfacts-heading">
+          <h2 id="quickfacts-heading">Quick facts</h2>
+          <ul>
+            {% for fact in quick_facts %}
+              <li><strong>{{ fact.label }}:</strong> {{ fact.value }}</li>
+            {% empty %}
+              <li>No data available yet.</li>
+            {% endfor %}
+          </ul>
+
+          <div class="sidebar-session-box">
+            <p class="eyebrow" style="margin-bottom: 0.2rem; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em;">Your Session</p>
+            <h3>Session &amp; Activity</h3>
+            <p class="muted">
+              You have visited <strong>{{ session_visit_count }} time{{ session_visit_count|pluralize }}</strong> during this browser session.
+              {% if previous_visit_cookie %}
+                <br><span style="font-size: 0.8rem;">Prior visit (cookie): <code>{{ previous_visit_cookie }}</code></span>
+              {% endif %}
+            </p>
+
+            {% if recently_viewed_models %}
+              <div class="sidebar-recent-list">
+                <span class="eyebrow" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;">Recently Viewed Models</span>
+                <ul>
+                  {% for item in recently_viewed_models|slice:":4" %}
+                    <li>
+                      <a href="{% url 'tracker:model_detail' item.id %}" title="View {{ item.manufacturer }} {{ item.name }}">
+                        <strong>{{ item.manufacturer }} {{ item.name }}</strong>
+                        <span class="muted">{{ item.segment }}</span>
+                      </a>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </div>
+            {% endif %}
+
+            <div style="margin-top: 0.85rem;">
+              <a href="{% url 'tracker:session_info' %}" class="sidebar-session-link">Inspect Session &amp; Cookies &rarr;</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+    </div>
+  </main>
+{% endblock %}

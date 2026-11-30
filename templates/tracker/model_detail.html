@@ -1,0 +1,238 @@
+{% extends "tracker/base.html" %}
+{% load static %}
+
+{% block title %}{{ ev.manufacturer.name }} {{ ev.name }} — Details{% endblock %}
+{% block nav_sales %}aria-current="page"{% endblock %}
+
+{% block content %}
+<main id="main-content">
+  <div class="wrap">
+
+    <section aria-labelledby="detail-heading">
+      <p class="eyebrow">Django ORM READ Operation (Detail)</p>
+      <h1 id="detail-heading">{{ ev.manufacturer.name }} {{ ev.name }}</h1>
+      <p class="muted">Detailed sales statistics for this specific electric vehicle model.</p>
+    </section>
+
+    <div class="page-layout">
+      <div>
+        <div style="background: var(--color-surface); padding: 2rem; border: 1px solid var(--color-line); border-radius: var(--radius-md);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-line); padding-bottom: 1rem;">
+            <div>
+              <span class="tag">{{ ev.segment }}</span>
+              <span style="margin-left: 0.5rem; color: var(--color-muted); font-size: 0.9rem;">Reporting Quarter: {{ ev.quarter }}</span>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+              {% if can_edit %}
+              <a href="{% url 'tracker:model_update' ev.pk %}" class="btn" style="padding: 0.4rem 0.9rem; font-size: 0.9rem;">Edit</a>
+              {% endif %}
+              {% if can_delete %}
+              <a href="{% url 'tracker:model_delete' ev.pk %}" class="btn btn-secondary" style="padding: 0.4rem 0.9rem; font-size: 0.9rem; color: #b91c1c; border-color: #b91c1c;">Delete</a>
+              {% endif %}
+            </div>
+          </div>
+
+          <table class="data-table" style="min-width: 100%;">
+            <tbody>
+              <tr>
+                <th style="width: 30%;">Manufacturer</th>
+                <td><strong>{{ ev.manufacturer.name }}</strong></td>
+              </tr>
+              <tr>
+                <th>Model Name</th>
+                <td>{{ ev.name }}</td>
+              </tr>
+              <tr>
+                <th>Segment</th>
+                <td>{{ ev.segment }}</td>
+              </tr>
+              <tr>
+                <th>Regional Coverage</th>
+                <td>{{ ev.region }}</td>
+              </tr>
+              <tr>
+                <th>Units Sold</th>
+                <td style="font-size: 1.3rem; font-weight: 600; color: var(--color-teal);">{{ ev.units_sold|stringformat:",d" }}</td>
+              </tr>
+              <tr>
+                <th>Battery / Base Price</th>
+                <td>{{ ev.battery_kwh }} kWh &bull; &#8377;{{ ev.base_price_lakhs }} Lakh</td>
+              </tr>
+              <tr>
+                <th>Year-over-Year Change</th>
+                <td><strong>{{ ev.yoy_change }}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Regional Quarterly Breakdown (M2M Junction Table) -->
+          <div style="margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--color-line);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+              <h3 style="margin: 0;">Regional Quarterly Breakdown</h3>
+              {% if can_edit %}
+              <a href="{% url 'tracker:regional_sales_create' %}?model={{ ev.pk }}" class="action-link edit">+ Add Regional Record</a>
+              {% endif %}
+            </div>
+            {% if quarterly_records %}
+            <table class="data-table" style="min-width: 100%;">
+              <thead>
+                <tr>
+                  <th>Region</th>
+                  <th>Hub City</th>
+                  <th>Quarter</th>
+                  <th class="num">Units Sold</th>
+                  <th class="num">Revenue (&#8377; Cr)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for rec in quarterly_records %}
+                <tr>
+                  <td><strong>{{ rec.sales_region.name }}</strong></td>
+                  <td>{{ rec.sales_region.hub_city }}</td>
+                  <td>{{ rec.quarter }}</td>
+                  <td class="num">{{ rec.units_sold|stringformat:",d" }}</td>
+                  <td class="num">{{ rec.revenue_crores }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% else %}
+            <p class="muted" style="font-size: 0.9rem;">No regional breakdown records yet.</p>
+            {% endif %}
+          </div>
+
+          <!-- AJAX / Fetch API Reviews Section -->
+          <div style="margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--color-line);">
+            <h3 style="margin-bottom: 0.5rem;">
+              Model Reviews
+              <span id="review-summary" class="muted" style="font-size: 0.88rem; font-weight: normal;">
+                {% if avg_rating %}(Avg: {{ avg_rating }}/5 &bull; {{ reviews|length }} review{{ reviews|length|pluralize }}){% else %}(No reviews yet){% endif %}
+              </span>
+            </h3>
+
+            <div id="reviews-list" style="margin-bottom: 1.25rem;">
+              {% for rev in reviews %}
+                <div style="padding: 0.75rem 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); margin-bottom: 0.6rem; background: var(--color-bg);">
+                  <div style="display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 0.25rem;">
+                    <strong>{{ rev.author.username }} &mdash; {{ rev.rating }}/5</strong>
+                    <span class="muted">{{ rev.created_at|date:"M d, Y H:i" }}</span>
+                  </div>
+                  <p style="margin: 0; font-size: 0.92rem;">{{ rev.comment }}</p>
+                </div>
+              {% empty %}
+                <p id="no-reviews-msg" class="muted" style="font-size: 0.9rem;">Be the first to review this EV model.</p>
+              {% endfor %}
+            </div>
+
+            <form id="ajax-review-form" method="post" action="{% url 'tracker:api_add_review' ev.pk %}" style="background: #f8faf8; padding: 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm);">
+              {% csrf_token %}
+              <h4 style="margin: 0 0 0.75rem 0; font-size: 0.95rem;">Add Review (AJAX Fetch API)</h4>
+              <div style="display: grid; grid-template-columns: 140px 1fr; gap: 0.75rem; align-items: start;">
+                <div>
+                  <label for="id_rating" style="font-size: 0.8rem; font-weight: 600; display: block; margin-bottom: 0.25rem;">Rating</label>
+                  {{ review_form.rating }}
+                </div>
+                <div>
+                  <label for="id_comment" style="font-size: 0.8rem; font-weight: 600; display: block; margin-bottom: 0.25rem;">Comment</label>
+                  {{ review_form.comment }}
+                </div>
+              </div>
+              <div style="margin-top: 0.75rem; display: flex; align-items: center; gap: 1rem;">
+                <button type="submit" class="btn" style="padding: 0.45rem 1rem; font-size: 0.88rem;">Submit Review</button>
+                <span id="review-status" style="font-size: 0.85rem;"></span>
+              </div>
+            </form>
+          </div>
+
+          <div style="margin-top: 1.5rem;">
+            <a href="{% url 'tracker:sales_data' %}" class="btn btn-secondary" style="text-decoration: none;">&larr; Back to Full Sales Data</a>
+          </div>
+
+          <script>
+            (function () {
+              const form = document.getElementById('ajax-review-form');
+              if (!form) return;
+              form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const statusEl = document.getElementById('review-status');
+                const rating = document.getElementById('id_rating').value;
+                const comment = document.getElementById('id_comment').value.trim();
+                const csrfToken = form.querySelector('[name=csrfmiddlewaretoken]').value;
+                if (!comment) {
+                  statusEl.textContent = 'Please enter a comment.';
+                  statusEl.style.color = '#b91c1c';
+                  return;
+                }
+                statusEl.textContent = 'Submitting...';
+                statusEl.style.color = '#55645b';
+                try {
+                  const res = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'X-CSRFToken': csrfToken,
+                    },
+                    body: JSON.stringify({ rating: rating, comment: comment }),
+                  });
+                  const data = await res.json();
+                  if (res.ok && data.status === 'ok') {
+                    const emptyMsg = document.getElementById('no-reviews-msg');
+                    if (emptyMsg) emptyMsg.remove();
+                    const list = document.getElementById('reviews-list');
+                    const card = document.createElement('div');
+                    card.style.cssText = 'padding: 0.75rem 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); margin-bottom: 0.6rem; background: var(--color-bg);';
+                    const hdr = document.createElement('div');
+                    hdr.style.cssText = 'display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 0.25rem;';
+                    const strong = document.createElement('strong');
+                    strong.textContent = `${data.review.author} — ${data.review.rating}/5`;
+                    const dt = document.createElement('span');
+                    dt.className = 'muted';
+                    dt.textContent = data.review.created_at;
+                    hdr.appendChild(strong);
+                    hdr.appendChild(dt);
+                    const p = document.createElement('p');
+                    p.style.cssText = 'margin: 0; font-size: 0.92rem;';
+                    p.textContent = data.review.comment;
+                    card.appendChild(hdr);
+                    card.appendChild(p);
+                    list.prepend(card);
+                    document.getElementById('review-summary').textContent =
+                      `(Avg: ${data.avg_rating}/5 • ${data.review_count} review${data.review_count === 1 ? '' : 's'})`;
+                    document.getElementById('id_comment').value = '';
+                    statusEl.textContent = 'Review saved!';
+                    statusEl.style.color = '#065f46';
+                  } else {
+                    statusEl.textContent = 'Validation error. Check rating and comment.';
+                    statusEl.style.color = '#b91c1c';
+                  }
+                } catch (err) {
+                  statusEl.textContent = 'Network error while submitting review.';
+                  statusEl.style.color = '#b91c1c';
+                }
+              });
+            })();
+          </script>
+        </div>
+      </div>
+
+      <aside aria-labelledby="orm-info-heading">
+        <h2 id="orm-info-heading">ORM Query Info</h2>
+        <ul>
+          <li><strong>Lookup query:</strong><br><code>EVModel.objects.select_related('manufacturer').get(pk={{ ev.pk }})</code></li>
+          <li><strong>Database relation:</strong> Foreign key relation to <code>Manufacturer</code> model via <code>ev.manufacturer</code></li>
+        </ul>
+
+        <h3 style="margin-top: 1.5rem; font-size: 1.1rem;">Session Logging</h3>
+        <p class="muted" style="font-size: 0.88rem;">
+          Viewing this vehicle automatically logged it into your server session (<code>request.session['recently_viewed']</code>).
+        </p>
+        <p>
+          <a href="{% url 'tracker:session_info' %}" style="font-size: 0.85rem; font-weight: 600; color: var(--color-teal); text-decoration: none;">View in Session Inspector &rarr;</a>
+        </p>
+      </aside>
+    </div>
+
+  </div>
+</main>
+{% endblock %}
+

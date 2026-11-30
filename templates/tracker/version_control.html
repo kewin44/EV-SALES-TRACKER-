@@ -1,0 +1,149 @@
+{% extends "tracker/base.html" %}
+{% load static %}
+
+{% block title %}Version Control — VoltTrack{% endblock %}
+{% block nav_vc %}aria-current="page"{% endblock %}
+
+{% block content %}
+<main id="main-content">
+  <div class="wrap">
+
+    <section class="profile-header" aria-labelledby="vc-heading">
+      <div>
+        <p class="eyebrow">Git Repository &amp; Change Tracking</p>
+        <h1 id="vc-heading">Version Control</h1>
+        <p class="muted" style="margin: 0;">
+          Inspect live Git branches, working-tree modifications, and commit history for VoltTrack.
+        </p>
+      </div>
+      <a href="{% url 'tracker:home' %}" class="btn btn-secondary">Back to Dashboard</a>
+    </section>
+
+    {% if not git_available %}
+      <div class="alert-box alert-error">
+        Git repository could not be detected in this workspace. Run <code>git init</code> to enable version control.
+      </div>
+    {% else %}
+
+      <!-- Repository Summary Strip -->
+      <section class="vc-meta-strip" aria-label="Repository summary">
+        <div class="vc-meta-card">
+          <div class="vc-meta-label">Active Branch</div>
+          <div class="vc-meta-value">{{ current_branch }}</div>
+        </div>
+        <div class="vc-meta-card">
+          <div class="vc-meta-label">HEAD Commit</div>
+          <div class="vc-meta-value"><code>{{ head_short }}</code></div>
+        </div>
+        <div class="vc-meta-card">
+          <div class="vc-meta-label">Total Commits</div>
+          <div class="vc-meta-value">{{ total_commits }}</div>
+        </div>
+        <div class="vc-meta-card">
+          <div class="vc-meta-label">Working Tree</div>
+          <div class="vc-meta-value" style="margin-top: 0.15rem;">
+            {% if is_clean %}
+              <span class="vc-badge vc-clean">Clean</span>
+            {% else %}
+              <span class="vc-badge vc-dirty">{{ changed_files|length }} Pending</span>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+
+      <div class="vc-grid">
+
+        <!-- Left Column: Branches, Working Tree & Admin Commit -->
+        <div>
+          <section class="vc-card" aria-labelledby="branches-heading">
+            <h2 id="branches-heading">Local Branches</h2>
+            <p class="muted" style="font-size: 0.88rem; margin-bottom: 0.5rem;">
+              Branches currently tracked in this repository.
+            </p>
+            {% if branches %}
+              <div class="vc-branch-pills">
+                {% for branch in branches %}
+                  <span class="vc-branch-pill {% if branch.is_current %}is-active{% endif %}">
+                    {{ branch.name }}{% if branch.is_current %} (HEAD){% endif %}
+                  </span>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="muted" style="font-size: 0.88rem; margin: 0;">No commits on any branch yet.</p>
+            {% endif %}
+          </section>
+
+          <section class="vc-card" aria-labelledby="status-heading">
+            <h2 id="status-heading">Working Tree Status</h2>
+            <p class="muted" style="font-size: 0.88rem;">
+              Uncommitted changes detected by <code>git status</code>.
+            </p>
+
+            {% if changed_files %}
+              <ul class="vc-file-list">
+                {% for item in changed_files %}
+                  <li>
+                    <span class="vc-file-path">{{ item.path }}</span>
+                    <span class="vc-badge {{ item.badge }}">{{ item.label }}</span>
+                  </li>
+                {% endfor %}
+              </ul>
+
+              {% if can_commit %}
+                <form method="post" action="{% url 'tracker:version_control_commit' %}" class="site-form" style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--color-line);">
+                  {% csrf_token %}
+                  <div class="form-row">
+                    <label for="commit-message">Snapshot Commit Message (Admin)</label>
+                    <input
+                      type="text"
+                      id="commit-message"
+                      name="commit_message"
+                      class="form-input"
+                      maxlength="120"
+                      placeholder="e.g. Update EV sales data and profile templates"
+                      required
+                    >
+                  </div>
+                  <button type="submit" class="btn" style="width: 100%;">Stage All &amp; Commit</button>
+                </form>
+              {% endif %}
+            {% else %}
+              <div class="alert-box alert-success" style="margin-top: 0.75rem; margin-bottom: 0;">
+                Working tree is clean — all tracked files match <code>HEAD</code>.
+              </div>
+            {% endif %}
+          </section>
+        </div>
+
+        <!-- Right Column: Commit History -->
+        <section class="vc-card" aria-labelledby="history-heading">
+          <h2 id="history-heading">Recent Commit History</h2>
+          <p class="muted" style="font-size: 0.88rem;">
+            Showing the latest {{ commits|length }} commit{{ commits|length|pluralize }} on <strong>{{ current_branch }}</strong>.
+          </p>
+
+          {% if commits %}
+            <ul class="vc-commit-list">
+              {% for commit in commits %}
+                <li class="vc-commit-item">
+                  <div class="vc-commit-top">
+                    <span class="vc-commit-subject">{{ commit.subject }}</span>
+                    <span class="vc-hash" title="{{ commit.full_hash }}">{{ commit.short_hash }}</span>
+                  </div>
+                  <div class="vc-commit-meta">
+                    By <strong>{{ commit.author }}</strong> &middot; {{ commit.date }} ({{ commit.relative_date }})
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted" style="margin-top: 1rem;">No commits recorded yet.</p>
+          {% endif %}
+        </section>
+
+      </div>
+
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

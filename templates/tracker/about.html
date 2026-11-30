@@ -1,0 +1,102 @@
+{% extends "tracker/base.html" %}
+{% load static %}
+
+{% block title %}About &amp; Contact — VoltTrack{% endblock %}
+{% block description %}About the VoltTrack EV sales tracking project, and a contact form for feedback and data requests.{% endblock %}
+{% block nav_about %}aria-current="page"{% endblock %}
+
+{% block content %}
+  <main id="main-content">
+    <div class="wrap">
+
+      <section aria-labelledby="about-heading">
+        <p class="eyebrow">About the project</p>
+        <h1 id="about-heading">Why we built VoltTrack</h1>
+      </section>
+
+      <div class="page-layout">
+        <div>
+          <article aria-labelledby="story-heading">
+            <h2 id="story-heading">The project</h2>
+            <p>VoltTrack started as a lab assignment for a web technologies course, with a simple brief: build a real, working three-page website using only HTML and CSS. Rather than a generic portfolio or recipe site, we picked something with real structure to organize — electric vehicle sales — because a sales tracker naturally needs headings, tables, lists, forms, and images all working together.</p>
+            <p>Every figure in the dataset was created for this assignment. The numbers are realistic and internally consistent, but they are not sourced from any manufacturer or government filing, and shouldn't be cited as real sales data.</p>
+
+            <h3>What we tracked</h3>
+            <ul class="plain">
+              <li>Seven manufacturers active in the Indian EV market</li>
+              <li>Eleven models across five vehicle segments</li>
+              <li>Six quarters of data, from Q1 2024 to Q3 2025</li>
+              <li>Four broad sales regions: North, South, East, and West</li>
+            </ul>
+          </article>
+
+          <section aria-labelledby="form-heading">
+            <h2 id="form-heading">Send feedback or a correction</h2>
+            <p class="muted">Spotted a number that looks off, or want a manufacturer added? Let us know.</p>
+
+            <form class="site-form" action="#" method="post">
+              {% csrf_token %}
+              <div class="form-row">
+                <label for="name">Full name</label>
+                <input type="text" id="name" name="name" required autocomplete="name">
+              </div>
+
+              <div class="form-row">
+                <label for="email">Email address</label>
+                <input type="email" id="email" name="email" required autocomplete="email">
+              </div>
+
+              <div class="form-row">
+                <label for="topic">What is this about?</label>
+                <select id="topic" name="topic">
+                  <option value="correction">Data correction</option>
+                  <option value="addition">Add a manufacturer or model</option>
+                  <option value="general">General feedback</option>
+                  <option value="other">Something else</option>
+                </select>
+              </div>
+
+              <fieldset>
+                <legend>How should we follow up?</legend>
+                <div class="radio-row">
+                  <input type="radio" id="contact-email" name="contact-method" value="email" checked>
+                  <label for="contact-email">Email</label>
+                </div>
+                <div class="radio-row">
+                  <input type="radio" id="contact-none" name="contact-method" value="none">
+                  <label for="contact-none">No need to follow up</label>
+                </div>
+              </fieldset>
+
+              <div class="form-row">
+                <label for="message">Message</label>
+                <textarea id="message" name="message" required placeholder="Tell us what you noticed..."></textarea>
+              </div>
+
+              <div class="checkbox-row">
+                <input type="checkbox" id="subscribe" name="subscribe">
+                <label for="subscribe">Notify me when the dataset is refreshed</label>
+              </div>
+
+              <button type="submit">Send message</button>
+            </form>
+          </section>
+        </div>
+
+        <aside aria-labelledby="contact-heading">
+          <h2 id="contact-heading">Contact details</h2>
+          <address>
+            VoltTrack Project<br>
+            Web Technologies Lab<br>
+            Bengaluru, Karnataka, India<br>
+            <a href="mailto:hello@volttrack.example">hello@volttrack.example</a>
+          </address>
+          <h3>Response time</h3>
+          <p class="muted">This is a class project, so replies are best-effort — usually within a few days.</p>
+        </aside>
+      </div>
+
+    </div>
+  </main>
+{% endblock %}
+

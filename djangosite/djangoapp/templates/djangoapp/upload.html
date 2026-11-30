@@ -1,0 +1,92 @@
+{% extends 'djangoapp/base.html' %}
+
+{% block title %}Practical 1 - File Uploads in Django{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Practical 1: File Uploads in Django</h1>
+    <p style="color: var(--muted); margin-bottom: 20px;">
+        Demonstrates Django <code>FileField</code>, <code>ModelForm</code>, <code>request.FILES</code>, extension and size validation, and media storage serving.
+    </p>
+
+    <!-- Upload Form -->
+    <div style="background-color: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin-bottom: 28px;">
+        <h2 style="font-size: 1.15rem; margin-bottom: 12px;">Upload New Document</h2>
+
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+
+            {% if form.errors %}
+                <div class="alert alert-error" style="margin-bottom: 16px;">
+                    <strong>Validation Error:</strong>
+                    <ul style="margin-left: 20px; margin-top: 6px;">
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            <div style="margin-bottom: 16px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 4px;">Document Title *</label>
+                {{ form.title }}
+            </div>
+
+            <div style="margin-bottom: 16px;">
+                <label style="display: block; font-weight: bold; margin-bottom: 4px;">Select File *</label>
+                {{ form.file }}
+                <p style="font-size: 0.85rem; color: var(--muted); margin-top: 6px;">
+                    Supported formats: <strong>.pdf, .docx, .txt, .png, .jpg, .csv</strong> (Max size: <strong>5 MB</strong>).
+                </p>
+            </div>
+
+            <button type="submit">Upload Document (request.FILES)</button>
+        </form>
+    </div>
+
+    <!-- Uploaded Documents Table -->
+    <h2>Uploaded Documents ({{ documents.count }})</h2>
+    {% if documents %}
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Title</th>
+                    <th>File Name</th>
+                    <th>Format</th>
+                    <th>Size (KB)</th>
+                    <th>Uploaded Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for doc in documents %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td><strong>{{ doc.title }}</strong></td>
+                        <td><code>{{ doc.file.name }}</code></td>
+                        <td><span class="badge">{{ doc.extension|upper }}</span></td>
+                        <td>{{ doc.size_in_kb }} KB</td>
+                        <td>{{ doc.uploaded_at|date:"M d, Y H:i" }}</td>
+                        <td>
+                            <a href="{{ doc.file.url }}" target="_blank" class="btn" style="padding: 4px 10px; font-size: 0.85rem;">View / Download</a>
+                            <form method="post" action="{% url 'document_delete' doc.pk %}" style="display: inline; margin-left: 6px;" onsubmit="return confirm('Delete document {{ doc.title }}?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger" style="padding: 4px 10px; font-size: 0.85rem;">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p style="color: var(--muted); padding: 20px 0;">No documents uploaded yet. Use the form above to upload a test file.</p>
+    {% endif %}
+</div>
+{% endblock %}
+

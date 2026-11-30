@@ -1,0 +1,707 @@
+{% extends 'tracker/base.html' %}
+{% load static %}
+
+{% block title %}Session & Cookies Inspector — VoltTrack{% endblock %}
+{% block nav_session %}aria-current="page" class="active"{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ==========================================================================
+     Structured Dashboard Styles (Inlined for guaranteed rendering & cache immunity)
+     ========================================================================== */
+  .dash-container {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+    font-family: var(--font-body, system-ui, -apple-system, sans-serif);
+    color: var(--color-ink, #1b2b22);
+  }
+
+  /* Header banner */
+  .dash-header {
+    background: #ffffff;
+    border: 1px solid #d5dbd3;
+    border-radius: 12px;
+    padding: 1.75rem 2rem;
+    margin-bottom: 1.75rem;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+  }
+  .dash-header-title {
+    margin: 0;
+    font-family: var(--font-head, serif);
+    font-size: 2.1rem;
+    font-weight: 700;
+    color: var(--color-ink, #1b2b22);
+    line-height: 1.15;
+  }
+  .dash-header-sub {
+    margin: 0.35rem 0 0 0;
+    font-size: 0.95rem;
+    color: var(--color-muted, #55645b);
+    max-width: 680px;
+    line-height: 1.5;
+  }
+  .dash-badges {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    align-items: flex-end;
+  }
+  .dash-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: #edf3ee;
+    border: 1px solid #c9d5c8;
+    color: #2b5444;
+  }
+  .dash-pill.live {
+    background: #e8f5e9;
+    border-color: #a5d6a7;
+    color: #1b5e20;
+  }
+  .dash-pill-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2e7d32;
+    display: inline-block;
+  }
+
+  /* 4 Metric Cards Grid */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+  }
+  .metric-card {
+    background: #ffffff;
+    border: 1px solid #d5dbd3;
+    border-radius: 10px;
+    padding: 1.25rem 1.4rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .metric-label {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+    color: var(--color-muted, #64748b);
+    margin-bottom: 0.5rem;
+  }
+  .metric-value {
+    font-family: var(--font-head, serif);
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--color-teal, #3a6b5c);
+    line-height: 1.05;
+    margin-bottom: 0.4rem;
+  }
+  .metric-value.text-sm {
+    font-size: 1.35rem;
+    font-family: var(--font-body, monospace);
+    color: #1b2b22;
+  }
+  .metric-caption {
+    font-size: 0.8rem;
+    color: #64748b;
+    margin: 0;
+  }
+
+  /* Two Column Layout */
+  .dash-layout {
+    display: grid;
+    grid-template-columns: 1.8fr 1.2fr;
+    gap: 1.75rem;
+    align-items: start;
+  }
+
+  /* Structured Card Section */
+  .struct-card {
+    background: #ffffff;
+    border: 1px solid #d5dbd3;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    margin-bottom: 1.75rem;
+    overflow: hidden;
+  }
+  .struct-card-header {
+    background: #f8faf8;
+    border-bottom: 1px solid #d5dbd3;
+    padding: 1.1rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .struct-card-title {
+    margin: 0;
+    font-family: var(--font-head, serif);
+    font-size: 1.28rem;
+    font-weight: 600;
+    color: var(--color-ink, #1b2b22);
+  }
+  .struct-card-sub {
+    font-size: 0.82rem;
+    color: #64748b;
+    margin: 0.15rem 0 0 0;
+  }
+  .struct-card-body {
+    padding: 1.25rem 1.5rem;
+  }
+
+  /* Structured Tables */
+  .struct-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.9rem;
+    margin: 0;
+  }
+  .struct-table th {
+    background: #f1f5f2;
+    color: #334155;
+    font-weight: 700;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid #d5dbd3;
+  }
+  .struct-table td {
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid #eef2ed;
+    vertical-align: middle;
+    color: #1e293b;
+  }
+  .struct-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .struct-table tbody tr:hover td {
+    background: #f9fbf9;
+  }
+
+  /* Data Formatters & Badges */
+  .key-name {
+    font-weight: 600;
+    color: #0f172a;
+    font-family: monospace;
+    font-size: 0.88rem;
+  }
+  .type-badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.73rem;
+    font-family: monospace;
+    font-weight: 600;
+    background: #e2e8f0;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+  }
+  .type-badge.type-int {
+    background: #e0f2fe;
+    color: #0369a1;
+    border-color: #bae6fd;
+  }
+  .type-badge.type-list {
+    background: #e6f4ea;
+    color: #137333;
+    border-color: #ceead6;
+  }
+  .type-badge.type-str {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #fde68a;
+  }
+
+  .val-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    padding: 0.25rem 0.6rem;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 0.82rem;
+    color: #0f172a;
+    display: inline-block;
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  .cookie-cat {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+  .cookie-cat.system {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+  .cookie-cat.custom {
+    background: #fef9c3;
+    color: #854d0e;
+  }
+
+  /* Buttons */
+  .btn-reset-session {
+    background: #ffffff;
+    color: #b91c1c;
+    border: 1px solid #f87171;
+    padding: 0.4rem 0.85rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-reset-session:hover {
+    background: #fef2f2;
+    border-color: #dc2626;
+  }
+
+  .btn-delete-cookie {
+    background: none;
+    border: 1px solid #fca5a5;
+    color: #b91c1c;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-delete-cookie:hover {
+    background: #fee2e2;
+  }
+
+  /* Form Controls */
+  .form-field {
+    margin-bottom: 1rem;
+  }
+  .form-label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #475569;
+    margin-bottom: 0.35rem;
+  }
+  .form-input {
+    width: 100%;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.92rem;
+    font-family: inherit;
+    background: #ffffff;
+    color: #0f172a;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .form-input:focus {
+    outline: none;
+    border-color: #3a6b5c;
+    box-shadow: 0 0 0 3px rgba(58, 107, 92, 0.15);
+  }
+  .btn-submit-cookie {
+    width: 100%;
+    padding: 0.7rem 1.25rem;
+    background: #3a6b5c;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+  .btn-submit-cookie:hover {
+    background: #2b5444;
+  }
+
+  /* Recent Models Grid */
+  .recent-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.85rem;
+  }
+  .recent-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    background: #fbfcfb;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.15s ease;
+    display: block;
+  }
+  .recent-card:hover {
+    border-color: #3a6b5c;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  }
+  .recent-card-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #0f172a;
+    margin-bottom: 0.25rem;
+  }
+  .recent-card-meta {
+    font-size: 0.8rem;
+    color: #64748b;
+  }
+
+  /* Educational / Architecture Box */
+  .guide-box {
+    background: #f6f8f6;
+    border: 1px solid #d5dbd3;
+    border-left: 4px solid #3a6b5c;
+    border-radius: 8px;
+    padding: 1.25rem;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: #334155;
+  }
+  .guide-box h4 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1rem;
+    color: #1e293b;
+    font-family: var(--font-head, serif);
+  }
+  .guide-box p {
+    margin: 0 0 0.75rem 0;
+  }
+  .guide-box p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Responsive Rules */
+  @media (max-width: 960px) {
+    .metrics-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .dash-layout {
+      grid-template-columns: 1fr;
+    }
+    .dash-badges {
+      align-items: flex-start;
+    }
+  }
+  @media (max-width: 600px) {
+    .metrics-grid {
+      grid-template-columns: 1fr;
+    }
+    .dash-header {
+      padding: 1.25rem;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<main id="main-content">
+  <div class="dash-container">
+
+    <!-- 1. Header Hero -->
+    <div class="dash-header">
+      <div>
+        <h1 class="dash-header-title">Session &amp; Cookies Inspector</h1>
+        <p class="dash-header-sub">
+          Inspect, manage, and test state persistence in VoltTrack. This console visualizes active server-side Django sessions alongside client-side browser HTTP cookies.
+        </p>
+      </div>
+      <div class="dash-badges">
+        <span class="dash-pill live">
+          <span class="dash-pill-dot"></span> Active Session Store
+        </span>
+        <span class="dash-pill">
+          Engine: {{ session_engine|default:"django.contrib.sessions"|slice:":25" }}...
+        </span>
+      </div>
+    </div>
+
+    <!-- 2. Four Metric Cards -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">Active Session Visits</div>
+        <div class="metric-value">{{ session_visit_count|default:"1" }}</div>
+        <p class="metric-caption">Stored in <code>request.session['visit_count']</code></p>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">Session ID Token</div>
+        <div class="metric-value text-sm">{{ session_key|truncatechars:18 }}</div>
+        <p class="metric-caption">Client cookie: <code>sessionid</code></p>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">Session TTL / Expiry</div>
+        <div class="metric-value text-sm">{{ expiry_age }} sec</div>
+        <p class="metric-caption">Valid until {{ expiry_date|date:"M d, Y" }}</p>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">Client Cookies Received</div>
+        <div class="metric-value">{{ cookies_data|length }}</div>
+        <p class="metric-caption">Transmitted via HTTP request headers</p>
+      </div>
+    </div>
+
+    <!-- 3. Main Dashboard Layout (2 Columns) -->
+    <div class="dash-layout">
+
+      <!-- LEFT COLUMN: Server Session Data & History & Cookies Table -->
+      <div>
+
+        <!-- Section: Active Server Session Data -->
+        <div class="struct-card">
+          <div class="struct-card-header">
+            <div>
+              <h2 class="struct-card-title">1. Server-Side Session Variables</h2>
+              <p class="struct-card-sub">Data stored on the server in database table <code>django_session</code></p>
+            </div>
+            <div>
+              <form method="post" action="{% url 'tracker:session_clear' %}" onsubmit="return confirm('Reset all custom session variables in your active session?');" style="margin: 0;">
+                {% csrf_token %}
+                <button type="submit" class="btn-reset-session">
+                  Reset Session Data
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div style="padding: 0.75rem 1.5rem; background: #fafcfa; border-bottom: 1px solid #d5dbd3; font-size: 0.82rem; color: #475569;">
+            <strong>Active Session Key:</strong> <code style="font-family: monospace; color: #0f172a; margin-left: 0.35rem;">{{ session_key }}</code>
+          </div>
+
+          <div style="overflow-x: auto;">
+            {% if session_items %}
+              <table class="struct-table">
+                <thead>
+                  <tr>
+                    <th style="width: 32%;">Session Key</th>
+                    <th style="width: 20%;">Type</th>
+                    <th>Stored Value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for key, val in session_items.items %}
+                    <tr>
+                      <td>
+                        <span class="key-name">{{ key }}</span>
+                      </td>
+                      <td>
+                        {% if key == 'visit_count' or key == '_auth_user_id' %}
+                          <span class="type-badge type-int">integer</span>
+                        {% elif key == 'recently_viewed' %}
+                          <span class="type-badge type-list">list (json)</span>
+                        {% else %}
+                          <span class="type-badge type-str">string</span>
+                        {% endif %}
+                      </td>
+                      <td>
+                        <span class="val-box" title="{{ val }}">{{ val }}</span>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% else %}
+              <div style="padding: 1.5rem; color: #64748b; font-size: 0.9rem;">
+                No custom keys saved in current session.
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Section: Recently Viewed EV Models -->
+        <div class="struct-card">
+          <div class="struct-card-header">
+            <div>
+              <h2 class="struct-card-title">2. Recently Viewed EV Models</h2>
+              <p class="struct-card-sub">Logged dynamically into session FIFO list (capped at 6)</p>
+            </div>
+            <div>
+              <a href="{% url 'tracker:sales_data' %}" style="font-size: 0.82rem; font-weight: 600; color: #3a6b5c; text-decoration: none;">Browse Sales &rarr;</a>
+            </div>
+          </div>
+          <div class="struct-card-body">
+            {% if recently_viewed_models %}
+              <div class="recent-grid">
+                {% for item in recently_viewed_models %}
+                  <a href="{% url 'tracker:model_detail' item.id %}" class="recent-card">
+                    <div class="recent-card-name">{{ item.manufacturer }} {{ item.name }}</div>
+                    <div class="recent-card-meta">
+                      {{ item.segment }} &bull; {{ item.units_sold }} units
+                      <br><span style="color: #94a3b8; font-size: 0.74rem;">Viewed at {{ item.viewed_at }}</span>
+                    </div>
+                  </a>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p style="color: #64748b; margin: 0; font-size: 0.9rem;">
+                No vehicle details viewed yet in this session. Visit any vehicle in <a href="{% url 'tracker:sales_data' %}" style="color: #3a6b5c; font-weight: 500;">Sales Data</a> to see it logged here automatically.
+              </p>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Section: Browser Cookies Inspector -->
+        <div class="struct-card">
+          <div class="struct-card-header">
+            <div>
+              <h2 class="struct-card-title">3. Client Browser Cookies Received</h2>
+              <p class="struct-card-sub">Read from HTTP header: <code>request.COOKIES</code></p>
+            </div>
+          </div>
+          <div style="overflow-x: auto;">
+            {% if cookies_data %}
+              <table class="struct-table">
+                <thead>
+                  <tr>
+                    <th style="width: 26%;">Cookie Name</th>
+                    <th>Value</th>
+                    <th style="width: 22%;">Classification</th>
+                    <th style="width: 14%; text-align: center;">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for ckey, cval in cookies_data.items %}
+                    <tr>
+                      <td>
+                        <strong style="font-family: monospace; font-size: 0.88rem; color: #0f172a;">{{ ckey }}</strong>
+                      </td>
+                      <td>
+                        <span class="val-box" title="{{ cval }}">{{ cval }}</span>
+                      </td>
+                      <td>
+                        {% if ckey == 'sessionid' %}
+                          <span class="cookie-cat system">Django Session ID</span>
+                        {% elif ckey == 'csrftoken' %}
+                          <span class="cookie-cat system">CSRF Token</span>
+                        {% elif ckey == 'last_visit_time' %}
+                          <span class="cookie-cat custom">Visit Timestamp</span>
+                        {% else %}
+                          <span class="cookie-cat custom">Custom Cookie</span>
+                        {% endif %}
+                      </td>
+                      <td style="text-align: center;">
+                        {% if ckey == 'sessionid' or ckey == 'csrftoken' %}
+                          <span style="font-size: 0.76rem; color: #94a3b8; font-weight: 600;">System Protected</span>
+                        {% else %}
+                          <form method="post" action="{% url 'tracker:delete_custom_cookie' %}" style="display: inline; margin: 0;">
+                            {% csrf_token %}
+                            <input type="hidden" name="cookie_key" value="{{ ckey }}">
+                            <button type="submit" class="btn-delete-cookie">
+                              Delete
+                            </button>
+                          </form>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% else %}
+              <div style="padding: 1.5rem; color: #64748b; font-size: 0.9rem;">
+                No browser cookies detected in the current request.
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN: Cookie Laboratory & Architecture Explainer -->
+      <div>
+
+        <!-- Section: Cookie Testing Laboratory -->
+        <div class="struct-card">
+          <div class="struct-card-header">
+            <div>
+              <h2 class="struct-card-title">Cookie Laboratory</h2>
+              <p class="struct-card-sub">Test <code>response.set_cookie()</code></p>
+            </div>
+          </div>
+          <div class="struct-card-body">
+            <form method="post" action="{% url 'tracker:set_custom_cookie' %}">
+              {% csrf_token %}
+
+              <div class="form-field">
+                <label for="cookie_key" class="form-label">Cookie Key (Name)</label>
+                <input type="text" id="cookie_key" name="cookie_key" class="form-input" placeholder="e.g. site_theme, preferred_currency" required>
+              </div>
+
+              <div class="form-field">
+                <label for="cookie_value" class="form-label">Cookie Value</label>
+                <input type="text" id="cookie_value" name="cookie_value" class="form-input" placeholder="e.g. dark, INR, compact" required>
+              </div>
+
+              <div class="form-field">
+                <label for="cookie_days" class="form-label">Expiration (Days)</label>
+                <input type="number" id="cookie_days" name="cookie_days" class="form-input" value="14" min="1" max="365">
+              </div>
+
+              <button type="submit" class="btn-submit-cookie">
+                Set Cookie in Browser
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Section: Technical Architecture Summary -->
+        <div class="struct-card">
+          <div class="struct-card-header">
+            <div>
+              <h2 class="struct-card-title">Architecture Guide</h2>
+              <p class="struct-card-sub">Sessions vs. Cookies in Django</p>
+            </div>
+          </div>
+          <div class="struct-card-body">
+            <div class="guide-box">
+              <h4>Server-Side Sessions</h4>
+              <p>
+                Stored securely on the server in database table <code>django_session</code>. Data cannot be inspected or altered by users. The client only holds an encrypted <code>sessionid</code> token.
+              </p>
+
+              <h4>Client Browser Cookies</h4>
+              <p>
+                Key-value text stored on the user's browser. Transmitted with every HTTP request in the <code>Cookie:</code> header. Ideal for presentation preferences (theme, UI states).
+              </p>
+
+              <h4>Security Controls</h4>
+              <p>
+                Django automatically applies <code>HttpOnly</code> to prevent JavaScript access to session tokens, and <code>SameSite=Lax</code> to prevent CSRF exploits.
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+</main>
+{% endblock %}

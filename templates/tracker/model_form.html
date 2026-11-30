@@ -1,0 +1,103 @@
+{% extends "tracker/base.html" %}
+{% load static %}
+
+{% block title %}{{ action_title }} — VoltTrack{% endblock %}
+{% block nav_sales %}aria-current="page"{% endblock %}
+
+{% block content %}
+<main id="main-content">
+  <div class="wrap">
+
+    <section aria-labelledby="form-heading">
+      <p class="eyebrow">Django ORM CRUD Operation</p>
+      <h1 id="form-heading">{{ action_title }}</h1>
+      <p class="muted">Fill in the fields below to {% if ev %}update this{% else %}create a new{% endif %} electric vehicle model entry in the database using Django ORM.</p>
+    </section>
+
+    <div class="page-layout">
+      <div>
+        <form class="site-form" method="post">
+          {% csrf_token %}
+
+          {% if form.errors %}
+            <div class="alert-box alert-error" style="margin-bottom: 1.5rem;">
+              <strong>Please fix the errors below:</strong>
+              <ul>
+                {% for field in form %}
+                  {% for error in field.errors %}
+                    <li>{{ field.label }}: {{ error }}</li>
+                  {% endfor %}
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <div class="form-row">
+            <label for="{{ form.manufacturer.id_for_label }}">Manufacturer *</label>
+            {{ form.manufacturer }}
+            {% if form.manufacturer.help_text %}
+              <span class="hint">{{ form.manufacturer.help_text }}</span>
+            {% endif %}
+          </div>
+
+          <div class="form-row">
+            <label for="{{ form.name.id_for_label }}">Model Name *</label>
+            {{ form.name }}
+          </div>
+
+          <div class="form-row">
+            <label for="{{ form.segment.id_for_label }}">Vehicle Segment *</label>
+            {{ form.segment }}
+            <span class="hint">e.g. Compact SUV, Hatchback, City car, Premium SUV, MPV</span>
+          </div>
+
+          <div class="form-row">
+            <label for="{{ form.region.id_for_label }}">Region(s) *</label>
+            {{ form.region }}
+            <span class="hint">e.g. North &amp; West, South, East</span>
+          </div>
+
+          <div class="form-row">
+            <label for="{{ form.units_sold.id_for_label }}">Units Sold *</label>
+            {{ form.units_sold }}
+          </div>
+
+          <div class="form-row">
+            <label for="{{ form.yoy_change.id_for_label }}">YoY Change *</label>
+            {{ form.yoy_change }}
+            <span class="hint">e.g. +38%, +12%, -5%, or new</span>
+          </div>
+
+          <div class="form-row">
+            <label for="{{ form.quarter.id_for_label }}">Reporting Quarter *</label>
+            {{ form.quarter }}
+            <span class="hint">e.g. Q3 2025</span>
+          </div>
+
+          <div style="display: flex; gap: 1rem; align-items: center; margin-top: 1.5rem;">
+            <button type="submit" class="btn">{{ button_text }}</button>
+            <a href="{% url 'tracker:sales_data' %}" class="btn btn-secondary" style="text-decoration: none;">Cancel</a>
+          </div>
+        </form>
+      </div>
+
+      <aside aria-labelledby="orm-info-heading">
+        <h2 id="orm-info-heading">Django ORM Behind the Scenes</h2>
+        <ul>
+          {% if ev %}
+            <li><strong>Operation:</strong> UPDATE</li>
+            <li><strong>Model:</strong> <code>EVModel.objects.get(pk={{ ev.pk }})</code></li>
+            <li><strong>Persistence:</strong> <code>form.save()</code> executes an SQL <code>UPDATE</code> statement on modified fields.</li>
+          {% else %}
+            <li><strong>Operation:</strong> CREATE</li>
+            <li><strong>Model:</strong> <code>EVModel.objects.create(...)</code></li>
+            <li><strong>Persistence:</strong> <code>form.save()</code> executes an SQL <code>INSERT</code> into the database table.</li>
+          {% endif %}
+        </ul>
+      </aside>
+    </div>
+
+  </div>
+</main>
+{% endblock %}
+

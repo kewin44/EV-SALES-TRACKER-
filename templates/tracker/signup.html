@@ -1,0 +1,87 @@
+{% extends "tracker/base.html" %}
+{% load static %}
+
+{% block title %}Sign Up — VoltTrack{% endblock %}
+
+{% block content %}
+<main id="main-content">
+  <div class="wrap">
+    <div class="auth-container">
+
+      <div class="auth-card">
+        <h1 class="auth-title">Create Your Account</h1>
+        <p class="muted">Sign up to access the EV sales tracker. Choose a role to determine your access level.</p>
+
+        <form class="site-form" method="post" novalidate>
+          {% csrf_token %}
+
+          {% if form.errors %}
+            <div class="alert-box alert-error">
+              <strong>Please fix the errors below:</strong>
+              <ul style="margin-top: 0.5rem;">
+                {% for field in form %}
+                  {% for error in field.errors %}
+                    <li>{{ field.label }}: {{ error }}</li>
+                  {% endfor %}
+                {% endfor %}
+                {% for error in form.non_field_errors %}
+                  <li>{{ error }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <div class="form-row">
+            <label for="{{ form.username.id_for_label }}">Username *</label>
+            {{ form.username }}
+            {% if form.username.help_text %}
+              <span class="hint">{{ form.username.help_text }}</span>
+            {% endif %}
+          </div>
+
+          <div class="form-row">
+            <label for="{{ form.email.id_for_label }}">Email Address *</label>
+            {{ form.email }}
+          </div>
+
+          <div class="form-row">
+            <label for="{{ form.password1.id_for_label }}">Password *</label>
+            {{ form.password1 }}
+            {% if form.password1.help_text %}
+              <span class="hint">{{ form.password1.help_text }}</span>
+            {% endif %}
+          </div>
+
+          <div class="form-row">
+            <label for="{{ form.password2.id_for_label }}">Confirm Password *</label>
+            {{ form.password2 }}
+          </div>
+
+          <div class="form-row">
+            <label for="{{ form.role.id_for_label }}">Role *</label>
+            {{ form.role }}
+            <span class="hint">{{ form.role.help_text }}</span>
+          </div>
+
+          <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">Sign Up</button>
+        </form>
+
+        <div class="auth-links">
+          <p>Already have an account? <a href="{% url 'tracker:login' %}">Log in here</a></p>
+        </div>
+      </div>
+
+      <aside class="auth-info">
+        <h2>Role-Based Access</h2>
+        <ul>
+          <li><span class="role-badge role-viewer">viewer</span> — Can view the sales data table and model details. Read-only access.</li>
+          <li><span class="role-badge role-editor">editor</span> — Can create and edit EV model records, plus everything a viewer can do.</li>
+          <li><span class="role-badge role-admin">admin</span> — Full access: create, edit, and delete records.</li>
+        </ul>
+      </aside>
+
+    </div>
+  </div>
+</main>
+{% endblock %}
+

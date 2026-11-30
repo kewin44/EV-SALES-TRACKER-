@@ -1,0 +1,89 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}VoltTrack — Electric Vehicle Sales Tracker{% endblock %}</title>
+  <meta name="description" content="{% block description %}VoltTrack tracks electric vehicle sales across manufacturers, models, and regions with an open dataset.{% endblock %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=2.5">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="{% url 'tracker:home' %}">
+        <img src="{% static 'images/bolt-mark.svg' %}" alt="VoltTrack logo mark">
+        <span class="brand-name">VoltTrack</span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary">
+        <ul>
+          <li><a href="{% url 'tracker:home' %}" {% block nav_home %}{% endblock %}>Home</a></li>
+          <li><a href="{% url 'tracker:sales_data' %}" {% block nav_sales %}{% endblock %}>Sales Data</a></li>
+          <li><a href="{% url 'tracker:document_list' %}" {% block nav_docs %}{% endblock %}>Reports &amp; Files</a></li>
+          <li>
+            <a href="{% url 'tracker:session_info' %}" {% block nav_session %}{% endblock %}>
+              Session &amp; Cookies
+              <span class="nav-visit-pill" title="{{ session_visit_count|default:'1' }} visit{{ session_visit_count|pluralize }} in this session">{{ session_visit_count|default:"1" }}</span>
+            </a>
+          </li>
+          <li><a href="{% url 'tracker:version_control' %}" {% block nav_vc %}{% endblock %}>Version Control</a></li>
+          <li><a href="{% url 'tracker:about' %}" {% block nav_about %}{% endblock %}>About &amp; Contact</a></li>
+        </ul>
+      </nav>
+
+      <div class="auth-nav">
+        {% if user.is_authenticated %}
+          <a href="{% url 'tracker:profile' %}" class="auth-user auth-user-link" title="Manage profile &amp; photo">
+            {% if user_profile and user_profile.has_avatar %}
+              <img src="{{ user_profile.avatar.url }}" alt="{{ user.username }} avatar" class="nav-avatar">
+            {% else %}
+              <span class="nav-avatar nav-avatar-initials" aria-hidden="true">{{ user_profile.get_initials|default:user.username|slice:":2"|upper }}</span>
+            {% endif %}
+            <strong>{{ user.username }}</strong>
+            <span class="role-badge role-{{ user_role|default:'viewer' }}">{{ user_role|default:"viewer" }}</span>
+          </a>
+          <form method="post" action="{% url 'tracker:logout' %}" style="display: inline; margin: 0;">
+            {% csrf_token %}
+            <button type="submit" class="btn-logout">Logout</button>
+          </form>
+        {% else %}
+          <a href="{% url 'tracker:login' %}" class="btn-auth">Login</a>
+          <a href="{% url 'tracker:signup' %}" class="btn-auth btn-signup">Sign Up</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  {% if messages %}
+    <div class="wrap" style="margin-top: 1.5rem;">
+      {% for message in messages %}
+        <div class="alert-box alert-{{ message.tags|default:'info' }}">
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="foot-brand">
+        <img src="{% static 'images/bolt-mark.svg' %}" alt="">
+        <span>VoltTrack</span>
+      </div>
+      <p class="muted">Sample dataset created for a web technology lab assignment. Not official sales data.</p>
+      <nav aria-label="Footer">
+        <a href="{% url 'tracker:about' %}">Contact us</a>
+      </nav>
+    </div>
+  </footer>
+
+</body>
+</html>

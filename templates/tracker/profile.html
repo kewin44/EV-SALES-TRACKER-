@@ -1,0 +1,266 @@
+{% extends "tracker/base.html" %}
+{% load static %}
+
+{% block title %}My Profile — VoltTrack{% endblock %}
+
+{% block content %}
+<main id="main-content">
+  <div class="wrap">
+
+    <section class="profile-header" aria-labelledby="profile-heading">
+      <div>
+        <p class="eyebrow">Account &amp; Profile Settings</p>
+        <h1 id="profile-heading">
+          {% if user.get_full_name %}
+            {{ user.get_full_name }}
+          {% else %}
+            {{ user.username }}
+          {% endif %}
+        </h1>
+        <p class="muted" style="margin: 0;">
+          Signed in as <strong>@{{ user.username }}</strong>
+          &middot; <span class="role-badge role-{{ user_role|default:'viewer' }}">{{ user_role|default:"viewer" }}</span>
+          {% if user.date_joined %}
+            &middot; Member since {{ user.date_joined|date:"M Y" }}
+          {% endif %}
+        </p>
+      </div>
+      <a href="{% url 'tracker:home' %}" class="btn btn-secondary">Back to Dashboard</a>
+    </section>
+
+    <div class="profile-grid">
+
+      <!-- Left Column: Profile Image Upload & Management -->
+      <section class="profile-card" aria-labelledby="avatar-heading">
+        <h2 id="avatar-heading">Profile Photo</h2>
+        <p class="muted" style="font-size: 0.9rem;">
+          Upload a square or portrait photo. Large images are automatically resized for fast loading.
+        </p>
+
+        <div class="profile-avatar-stage">
+          <div class="profile-avatar-ring">
+            {% if profile.has_avatar %}
+              <img
+                id="avatar-preview-img"
+                src="{{ profile.avatar.url }}"
+                alt="{{ user.username }} profile photo"
+                class="profile-avatar-img"
+              >
+              <div id="avatar-preview-initials" class="profile-avatar-initials" style="display: none;" aria-hidden="true">
+                {{ profile.get_initials }}
+              </div>
+            {% else %}
+              <img
+                id="avatar-preview-img"
+                src=""
+                alt="{{ user.username }} profile photo preview"
+                class="profile-avatar-img"
+                style="display: none;"
+              >
+              <div id="avatar-preview-initials" class="profile-avatar-initials" aria-hidden="true">
+                {{ profile.get_initials }}
+              </div>
+            {% endif %}
+          </div>
+
+          {% if avatar_meta %}
+            <div class="profile-avatar-meta">
+              <span class="profile-meta-pill">{{ avatar_meta.filename }}</span>
+              {% if avatar_meta.dimensions %}
+                <span class="profile-meta-pill">{{ avatar_meta.dimensions }}</span>
+              {% endif %}
+              <span class="profile-meta-pill">{{ avatar_meta.size }}</span>
+            </div>
+          {% else %}
+            <div class="profile-avatar-meta">
+              <span class="profile-meta-pill">Using monogram initials</span>
+            </div>
+          {% endif %}
+        </div>
+
+        <form method="post" action="{% url 'tracker:profile' %}" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="upload_avatar">
+
+          {% if avatar_form.errors %}
+            <div class="alert-box alert-error" style="margin-bottom: 1rem;">
+              {% for field in avatar_form %}
+                {% for error in field.errors %}
+                  <div>{{ error }}</div>
+                {% endfor %}
+              {% endfor %}
+              {% for error in avatar_form.non_field_errors %}
+                <div>{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <label for="{{ avatar_form.avatar.id_for_label }}" class="avatar-dropzone" id="avatar-dropzone">
+            {{ avatar_form.avatar }}
+            <p class="avatar-dropzone-title">Drop an image here, or click to browse</p>
+            <p class="avatar-dropzone-sub">JPG, PNG, WEBP, or GIF &middot; Maximum 5 MB</p>
+          </label>
+
+          <div class="avatar-selected-file" id="avatar-selected-file">
+            <span id="avatar-selected-name"></span>
+            <span id="avatar-selected-size" class="muted"></span>
+          </div>
+
+          <div class="avatar-actions">
+            <button type="submit" class="btn" id="save-avatar-btn" style="flex: 1;">
+              {% if profile.has_avatar %}Replace Photo{% else %}Upload Photo{% endif %}
+            </button>
+          </div>
+        </form>
+
+        {% if profile.has_avatar %}
+          <form
+            method="post"
+            action="{% url 'tracker:profile_remove_avatar' %}"
+            style="margin-top: 0.75rem;"
+            onsubmit="return confirm('Remove your current profile photo?');"
+          >
+            {% csrf_token %}
+            <button type="submit" class="btn-outline-danger" style="width: 100%; padding: 0.55rem 1rem; font-size: 0.88rem;">
+              Remove Current Photo
+            </button>
+          </form>
+        {% endif %}
+      </section>
+
+      <!-- Right Column: Account Overview & Editable Profile Info -->
+      <section class="profile-card" aria-labelledby="details-heading">
+        <h2 id="details-heading">Account &amp; Details</h2>
+        <p class="muted" style="font-size: 0.9rem;">
+          Manage your display name, contact email, and short bio shown across VoltTrack.
+        </p>
+
+        <div class="profile-stats-strip">
+          <div class="profile-stat-box">
+            <div class="profile-stat-label">Access Role</div>
+            <div class="profile-stat-value" style="text-transform: capitalize;">{{ user_role|default:"viewer" }}</div>
+          </div>
+          <div class="profile-stat-box">
+            <div class="profile-stat-label">EV Reviews</div>
+            <div class="profile-stat-value">{{ reviews_count }}</div>
+          </div>
+          <div class="profile-stat-box">
+            <div class="profile-stat-label">Uploaded Files</div>
+            <div class="profile-stat-value">{{ docs_count }}</div>
+          </div>
+        </div>
+
+        <form method="post" action="{% url 'tracker:profile' %}" class="site-form" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="update_info">
+
+          {% if info_form.errors %}
+            <div class="alert-box alert-error">
+              <strong>Please fix the errors below:</strong>
+              <ul style="margin-top: 0.35rem; margin-left: 1.25rem;">
+                {% for field in info_form %}
+                  {% for error in field.errors %}
+                    <li>{{ field.label }}: {{ error }}</li>
+                  {% endfor %}
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <div class="profile-form-grid">
+            <div class="form-row">
+              <label for="{{ info_form.first_name.id_for_label }}">First Name</label>
+              {{ info_form.first_name }}
+            </div>
+            <div class="form-row">
+              <label for="{{ info_form.last_name.id_for_label }}">Last Name</label>
+              {{ info_form.last_name }}
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label for="{{ info_form.email.id_for_label }}">Email Address *</label>
+            {{ info_form.email }}
+          </div>
+
+          <div class="form-row">
+            <label for="{{ info_form.bio.id_for_label }}">Short Bio</label>
+            {{ info_form.bio }}
+            <span class="hint">Up to 250 characters.</span>
+          </div>
+
+          <button type="submit" class="btn" style="margin-top: 0.5rem;">Save Profile Details</button>
+        </form>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<script>
+  (function () {
+    const fileInput = document.getElementById('{{ avatar_form.avatar.id_for_label }}');
+    const dropzone = document.getElementById('avatar-dropzone');
+    const previewImg = document.getElementById('avatar-preview-img');
+    const previewInitials = document.getElementById('avatar-preview-initials');
+    const selectedBox = document.getElementById('avatar-selected-file');
+    const selectedName = document.getElementById('avatar-selected-name');
+    const selectedSize = document.getElementById('avatar-selected-size');
+
+    if (!fileInput || !dropzone) return;
+
+    function formatBytes(bytes) {
+      if (bytes < 1024 * 1024) {
+        return (bytes / 1024).toFixed(1) + ' KB';
+      }
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+      selectedName.textContent = file.name;
+      selectedSize.textContent = formatBytes(file.size);
+      selectedBox.classList.add('is-visible');
+
+      if (file.type && file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          previewImg.src = e.target.result;
+          previewImg.style.display = 'block';
+          if (previewInitials) {
+            previewInitials.style.display = 'none';
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    fileInput.addEventListener('change', function () {
+      if (fileInput.files && fileInput.files[0]) {
+        handleFile(fileInput.files[0]);
+      }
+    });
+
+    ['dragenter', 'dragover'].forEach(function (evt) {
+      dropzone.addEventListener(evt, function (e) {
+        e.preventDefault();
+        dropzone.classList.add('is-dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(function (evt) {
+      dropzone.addEventListener(evt, function (e) {
+        e.preventDefault();
+        dropzone.classList.remove('is-dragover');
+      });
+    });
+
+    dropzone.addEventListener('drop', function (e) {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        fileInput.files = e.dataTransfer.files;
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+  })();
+</script>
+{% endblock %}

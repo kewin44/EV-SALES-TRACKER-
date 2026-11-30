@@ -1,0 +1,59 @@
+{% extends 'djangoapp/base.html' %}
+
+{% block title %}Django Asynchronous Practicals - Home{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Django Asynchronous Web Requests &amp; File Handling</h1>
+    <p style="color: var(--muted); margin-bottom: 20px;">
+        Part B: Fetch API, AJAX and Asynchronous Requests | Practical Guide Implementation
+    </p>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+        <!-- Practical 1 -->
+        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 20px; background: #fff;">
+            <span class="badge" style="background: #ebf8ff; color: #2b6cb0;">Practical 1</span>
+            <h3 style="margin-top: 10px;">File Uploads in Django</h3>
+            <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 15px;">
+                Upload, validate (file size and extension), list, download, and delete documents with Django media storage.
+            </p>
+            <p style="font-size: 0.85rem; margin-bottom: 12px;"><strong>Stored Documents:</strong> {{ doc_count }}</p>
+            <a href="{% url 'document_upload' %}" class="btn" style="width: 100%; text-align: center;">Open Practical 1 &rarr;</a>
+        </div>
+
+        <!-- Practical 2 -->
+        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 20px; background: #fff;">
+            <span class="badge" style="background: #e6fffa; color: #234e52;">Practical 2</span>
+            <h3 style="margin-top: 10px;">Fetch API &ndash; GET</h3>
+            <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 15px;">
+                Retrieve remote user data asynchronously from JSONPlaceholder and display cards dynamically without page reload.
+            </p>
+            <p style="font-size: 0.85rem; margin-bottom: 12px;"><strong>Location:</strong> <code>fetch_get_practical/index.html</code></p>
+            <a href="/static/fetch_get_practical/index.html" target="_blank" class="btn" style="width: 100%; text-align: center; background-color: #319795;">Open Practical 2 &rarr;</a>
+        </div>
+
+        <!-- Practical 3 -->
+        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 20px; background: #fff;">
+            <span class="badge" style="background: #fefcbf; color: #744210;">Practical 3</span>
+            <h3 style="margin-top: 10px;">AJAX &ndash; POST</h3>
+            <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 15px;">
+                Send student registration form data asynchronously as JSON using Fetch API and process simulated server response.
+            </p>
+            <p style="font-size: 0.85rem; margin-bottom: 12px;"><strong>Location:</strong> <code>ajax_post_practical/index.html</code></p>
+            <a href="/static/ajax_post_practical/index.html" target="_blank" class="btn" style="width: 100%; text-align: center; background-color: #d69e2e;">Open Practical 3 &rarr;</a>
+        </div>
+
+        <!-- Practical 4 -->
+        <div style="border: 1px solid var(--border); border-radius: 8px; padding: 20px; background: #fff;">
+            <span class="badge" style="background: #faf5ff; color: #553c9e;">Practical 4</span>
+            <h3 style="margin-top: 10px;">Fetch API with Django</h3>
+            <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 15px;">
+                Connect JavaScript Fetch API to Django backend. Retrieve students from Django ORM as JSON and add records asynchronously with CSRF protection.
+            </p>
+            <p style="font-size: 0.85rem; margin-bottom: 12px;"><strong>Students in DB:</strong> {{ student_count }}</p>
+            <a href="{% url 'student_page' %}" class="btn" style="width: 100%; text-align: center; background-color: #805ad5;">Open Practical 4 &rarr;</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

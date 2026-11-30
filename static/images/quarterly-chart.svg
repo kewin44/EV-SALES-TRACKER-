@@ -1,0 +1,40 @@
+<svg viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="chartTitle chartDesc">
+  <title id="chartTitle">Quarterly EV unit sales, 2024–2025</title>
+  <desc id="chartDesc">Bar chart showing EV units sold rising each quarter from Q1 2024 to Q3 2025, from about 9,400 to 21,800 units.</desc>
+  <rect width="640" height="320" fill="#FFFFFF"/>
+  <!-- baseline -->
+  <line x1="60" y1="260" x2="600" y2="260" stroke="#C9CFC7" stroke-width="1.5"/>
+
+  <!-- bars: Q1'24..Q3'25, 7 bars -->
+  <!-- values: 9400,11200,13100,15400,17600,19500,21800 -> scale max 22000 to height 180 -->
+  <g>
+    <rect x="70"  y="184" width="52" height="76"  fill="#3A6B5C"/>
+    <rect x="150" y="169" width="52" height="91"  fill="#3A6B5C"/>
+    <rect x="230" y="152" width="52" height="108" fill="#3A6B5C"/>
+    <rect x="310" y="133" width="52" height="127" fill="#3A6B5C"/>
+    <rect x="390" y="116" width="52" height="144" fill="#C97A3D"/>
+    <rect x="470" y="100" width="52" height="160" fill="#C97A3D"/>
+    <rect x="550" y="82"  width="52" height="178" fill="#C97A3D"/>
+  </g>
+
+  <!-- labels -->
+  <g font-family="IBM Plex Sans, Arial, sans-serif" font-size="13" fill="#55645B">
+    <text x="96"  y="278" text-anchor="middle">Q1'24</text>
+    <text x="176" y="278" text-anchor="middle">Q2'24</text>
+    <text x="256" y="278" text-anchor="middle">Q3'24</text>
+    <text x="336" y="278" text-anchor="middle">Q4'24</text>
+    <text x="416" y="278" text-anchor="middle">Q1'25</text>
+    <text x="496" y="278" text-anchor="middle">Q2'25</text>
+    <text x="576" y="278" text-anchor="middle">Q3'25</text>
+  </g>
+
+  <g font-family="IBM Plex Sans, Arial, sans-serif" font-size="12" fill="#1B2B22">
+    <text x="96"  y="176" text-anchor="middle">9.4k</text>
+    <text x="176" y="161" text-anchor="middle">11.2k</text>
+    <text x="256" y="144" text-anchor="middle">13.1k</text>
+    <text x="336" y="125" text-anchor="middle">15.4k</text>
+    <text x="416" y="108" text-anchor="middle">17.6k</text>
+    <text x="496" y="92"  text-anchor="middle">19.5k</text>
+    <text x="576" y="74"  text-anchor="middle">21.8k</text>
+  </g>
+</svg>

@@ -1,0 +1,223 @@
+{% extends 'djangoapp/base.html' %}
+
+{% block title %}Practical 4 - Fetch API with Django Backend{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
+        <div>
+            <h1>Practical 4: Student Directory</h1>
+            <p style="color: var(--muted);">
+                The browser requests student records from Django via Fetch API. Django returns JSON, and JavaScript displays them asynchronously without full-page reload.
+            </p>
+        </div>
+        <div>
+            <a href="/api/students/" target="_blank" class="btn" style="background-color: #4a5568; font-size: 0.85rem;">
+                Inspect JSON Endpoint &rarr;
+            </a>
+        </div>
+    </div>
+
+    <!-- Async Add Student Form (Page 15 Optional Extension) -->
+    <div style="margin: 20px 0; padding: 20px; background-color: #f8fafc; border: 1px solid var(--border); border-radius: 6px;">
+        <h3 style="font-size: 1.05rem; margin-bottom: 8px;">Add Student Asynchronously (Fetch API POST Extension)</h3>
+        <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
+            Submits JSON to <code>/api/students/create/</code> with CSRF protection and updates the table without navigating away.
+        </p>
+
+        <!-- Hidden CSRF Token for Fetch API (Page 15) -->
+        <form id="csrfForm" style="display:none;">
+            {% csrf_token %}
+        </form>
+
+        <form id="addStudentForm" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end;">
+            <div>
+                <label style="font-size: 0.85rem; font-weight: bold;">Name *</label>
+                <input type="text" id="newStudentName" class="form-input" placeholder="e.g. Meera" required>
+            </div>
+            <div>
+                <label style="font-size: 0.85rem; font-weight: bold;">Course *</label>
+                <input type="text" id="newStudentCourse" class="form-input" placeholder="e.g. MSc Data Science" required>
+            </div>
+            <div>
+                <label style="font-size: 0.85rem; font-weight: bold;">Age *</label>
+                <input type="number" id="newStudentAge" class="form-input" placeholder="e.g. 22" min="15" max="99" required>
+            </div>
+            <div>
+                <label style="font-size: 0.85rem; font-weight: bold;">Email</label>
+                <input type="email" id="newStudentEmail" class="form-input" placeholder="e.g. meera@example.com">
+            </div>
+            <div>
+                <button type="submit" id="addStudentBtn" style="width: 100%; padding: 10px;">+ Add Student</button>
+            </div>
+        </form>
+        <p id="addStatus" style="margin-top: 10px; font-size: 0.9rem; font-weight: bold;"></p>
+    </div>
+
+    <!-- Action & Filter Bar (Page 14 Practice Modifications) -->
+    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px;">
+        <button id="loadStudents">Load Students</button>
+        <button id="refreshStudents" style="background-color: #4a5568;">Refresh</button>
+
+        <input type="text" id="searchBox" class="form-input" placeholder="Filter by name in browser..." style="max-width: 240px; margin: 0; padding: 7px 10px;">
+
+        <select id="courseFilter" class="form-input" style="max-width: 200px; margin: 0; padding: 7px 10px;">
+            <option value="">All Courses</option>
+            <option value="Data Science">MSc Data Science</option>
+            <option value="Statistics">MSc Statistics</option>
+        </select>
+    </div>
+
+    <p id="status" aria-live="polite" style="font-weight: bold; margin: 10px 0; color: #2d3748;"></p>
+
+    <!-- Asynchronous Table -->
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 10%;">ID</th>
+                <th style="width: 30%;">Name</th>
+                <th style="width: 30%;">Course</th>
+                <th style="width: 15%;">Age</th>
+                <th style="width: 15%;">Email</th>
+            </tr>
+        </thead>
+        <tbody id="studentTable">
+            <tr>
+                <td colspan="5" style="text-align: center; color: var(--muted); padding: 24px;">
+                    Click "Load Students" above to fetch records from Django backend.
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+    const button = document.getElementById('loadStudents');
+    const refreshBtn = document.getElementById('refreshStudents');
+    const statusBox = document.getElementById('status');
+    const tableBody = document.getElementById('studentTable');
+    const searchBox = document.getElementById('searchBox');
+    const courseFilter = document.getElementById('courseFilter');
+
+    let allStudents = [];
+
+    button.addEventListener('click', () => loadStudents());
+    refreshBtn.addEventListener('click', () => loadStudents());
+
+    // Practice modifications: Client-side filtering
+    searchBox.addEventListener('input', renderFilteredStudents);
+    courseFilter.addEventListener('change', renderFilteredStudents);
+
+    async function loadStudents() {
+        statusBox.textContent = 'Loading student records...';
+        tableBody.innerHTML = '';
+        button.disabled = true;
+
+        try {
+            const response = await fetch('/api/students/');
+            if (!response.ok) {
+                throw new Error('HTTP error: ' + response.status);
+            }
+            const result = await response.json();
+
+            if (!result.students || result.students.length === 0) {
+                statusBox.textContent = 'No student records found.';
+                tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No students in database.</td></tr>';
+                allStudents = [];
+                return;
+            }
+
+            allStudents = result.students;
+            renderFilteredStudents();
+            statusBox.textContent = result.students.length + ' student records loaded successfully.';
+        } catch (error) {
+            statusBox.textContent = 'Unable to retrieve students: ' + error.message;
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    function renderFilteredStudents() {
+        const query = searchBox.value.toLowerCase().trim();
+        const selectedCourse = courseFilter.value.toLowerCase().trim();
+
+        const filtered = allStudents.filter(s => {
+            const matchesQuery = !query || s.name.toLowerCase().includes(query);
+            const matchesCourse = !selectedCourse || s.course.toLowerCase().includes(selectedCourse);
+            return matchesQuery && matchesCourse;
+        });
+
+        tableBody.innerHTML = '';
+
+        if (filtered.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No students match your filter.</td></tr>';
+            return;
+        }
+
+        filtered.forEach(student => {
+            const row = document.createElement('tr');
+            [student.id, student.name, student.course, student.age, student.email].forEach(value => {
+                const cell = document.createElement('td');
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+            tableBody.appendChild(row);
+        });
+    }
+
+    // =========================================================================
+    // Page 15 Extension: Asynchronously create a student via Fetch API POST
+    // =========================================================================
+    const addForm = document.getElementById('addStudentForm');
+    const addBtn = document.getElementById('addStudentBtn');
+    const addStatus = document.getElementById('addStatus');
+
+    addForm.addEventListener('submit', async function(event) {
+        event.preventDefault();
+
+        // Read the CSRF token rendered into the page (Page 15)
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+        const payload = {
+            name: document.getElementById('newStudentName').value.trim(),
+            course: document.getElementById('newStudentCourse').value.trim(),
+            age: parseInt(document.getElementById('newStudentAge').value),
+            email: document.getElementById('newStudentEmail').value.trim()
+        };
+
+        addStatus.style.color = '#2b6cb0';
+        addStatus.textContent = 'Submitting student to Django backend...';
+        addBtn.disabled = true;
+
+        try {
+            const response = await fetch('/api/students/create/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || ('HTTP ' + response.status));
+            }
+
+            addStatus.style.color = '#22543d';
+            addStatus.textContent = data.message || 'Student added successfully!';
+            addForm.reset();
+
+            // Refresh table dynamically without page reload
+            loadStudents();
+        } catch (err) {
+            addStatus.style.color = '#9b2c2c';
+            addStatus.textContent = 'Failed to add student: ' + err.message;
+        } finally {
+            addBtn.disabled = false;
+        }
+    });
+</script>
+{% endblock %}
+

@@ -1,0 +1,56 @@
+{% extends "tracker/base.html" %}
+{% load static %}
+
+{% block title %}Login — VoltTrack{% endblock %}
+
+{% block content %}
+<main id="main-content">
+  <div class="wrap">
+    <div class="auth-container">
+
+      <div class="auth-card">
+        <h1 class="auth-title">Log In</h1>
+        <p class="muted">Enter your credentials to access the EV sales tracker.</p>
+
+        <form class="site-form" method="post" novalidate>
+          {% csrf_token %}
+
+          {% if form.errors %}
+            <div class="alert-box alert-error">
+              <strong>Invalid credentials.</strong> Please check your username and password.
+            </div>
+          {% endif %}
+
+          <div class="form-row">
+            <label for="{{ form.username.id_for_label }}">Username</label>
+            {{ form.username }}
+          </div>
+
+          <div class="form-row">
+            <label for="{{ form.password.id_for_label }}">Password</label>
+            {{ form.password }}
+          </div>
+
+          <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">Log In</button>
+        </form>
+
+        <div class="auth-links">
+          <p>Don't have an account? <a href="{% url 'tracker:signup' %}">Sign up here</a></p>
+        </div>
+      </div>
+
+      <aside class="auth-info">
+        <h2>Demo Accounts</h2>
+        <p class="muted">You can create a new account with any of these roles:</p>
+        <ul>
+          <li><span class="role-badge role-viewer">viewer</span> — Read-only access to sales data.</li>
+          <li><span class="role-badge role-editor">editor</span> — Can create and edit EV records.</li>
+          <li><span class="role-badge role-admin">admin</span> — Full CRUD access.</li>
+        </ul>
+      </aside>
+
+    </div>
+  </div>
+</main>
+{% endblock %}
+

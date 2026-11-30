@@ -1,0 +1,289 @@
+{% extends "tracker/base.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block description %}Full electric vehicle sales dataset by manufacturer, model, segment, and region.{% endblock %}
+{% block nav_sales %}aria-current="page"{% endblock %}
+
+{% block content %}
+  <main id="main-content">
+    <div class="wrap">
+
+      <section aria-labelledby="data-heading">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+          <div>
+            <p class="eyebrow">{{ report_quarter }} report</p>
+            <h1 id="data-heading">EV sales by manufacturer and model</h1>
+            <p class="muted">Units sold in the most recent tracked quarter ({{ report_quarter }}), compared with the same quarter last year.</p>
+            <p class="muted"><strong><span id="record-count">{{ total_records }}</span></strong> model{{ total_records|pluralize }} found in database. Your role: <span class="role-badge role-{{ user_role }}">{{ user_role }}</span></p>
+          </div>
+          {% if can_edit %}
+          <div>
+            <a class="btn" href="{% url 'tracker:model_create' %}">+ Add New EV Model</a>
+          </div>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- Search & Filter Bar -->
+      <section style="margin-bottom: 2rem; background: var(--color-surface); padding: 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-md);">
+        <form id="sales-filter-form" method="get" action="{% url 'tracker:sales_data' %}" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+          <div style="flex: 2; min-width: 200px;">
+            <label for="search-q" style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">Search by Manufacturer or Model</label>
+            <input type="text" id="search-q" name="q" value="{{ query }}" placeholder="e.g. Tata, Nexon, SUV..." style="margin: 0;">
+          </div>
+          <div style="flex: 1; min-width: 150px;">
+            <label for="filter-seg" style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.35rem;">Filter by Segment</label>
+            <select id="filter-seg" name="segment" style="margin: 0;">
+              <option value="">All Segments</option>
+              {% for seg in segments %}
+                <option value="{{ seg }}" {% if selected_segment == seg %}selected{% endif %}>{{ seg }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <button type="submit" style="padding: 0.6rem 1.2rem;">Filter</button>
+            {% if query or selected_segment %}
+              <a href="{% url 'tracker:sales_data' %}" class="btn btn-secondary" style="margin-left: 0.5rem; text-decoration: none;">Reset</a>
+            {% endif %}
+          </div>
+        </form>
+      </section>
+
+      <!-- Recently Viewed Models from Session -->
+      {% if recently_viewed_models %}
+      <div class="recent-trail-bar">
+        <span class="recent-trail-label">Recently viewed:</span>
+        <div class="recent-trail-items">
+          {% for item in recently_viewed_models|slice:":5" %}
+            <a href="{% url 'tracker:model_detail' item.id %}" class="recent-trail-chip" title="View {{ item.manufacturer }} {{ item.name }}">
+              {{ item.manufacturer }} {{ item.name }}
+            </a>
+          {% endfor %}
+        </div>
+        <a href="{% url 'tracker:session_info' %}" class="recent-trail-more">Session info &rarr;</a>
+      </div>
+      {% endif %}
+
+      <div class="page-layout">
+        <div>
+          <article aria-labelledby="table-heading">
+            <h2 id="table-heading">Full dataset</h2>
+            <div class="table-scroll">
+              <table class="data-table">
+                <caption>Electric vehicle unit sales, {{ report_quarter }}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Manufacturer</th>
+                    <th scope="col">Model</th>
+                    <th scope="col">Segment</th>
+                    <th scope="col">Region</th>
+                    <th scope="col">Units ({{ report_quarter }})</th>
+                    <th scope="col">YoY change</th>
+                    {% if can_edit or can_delete %}
+                    <th scope="col" style="text-align: center;">Actions</th>
+                    {% endif %}
+                  </tr>
+                </thead>
+                <tbody id="sales-tbody">
+                  {% for ev in ev_models %}
+                    <tr>
+                      <td>{{ forloop.counter }}</td>
+                      <td><strong>{{ ev.manufacturer.name }}</strong></td>
+                      <td><a href="{% url 'tracker:model_detail' ev.pk %}" style="font-weight: 500;">{{ ev.name }}</a></td>
+                      <td><span class="tag">{{ ev.segment }}</span></td>
+                      <td>{{ ev.region }}</td>
+                      <td class="num">{{ ev.units_sold|stringformat:",d" }}</td>
+                      <td class="num">{{ ev.yoy_change }}</td>
+                      {% if can_edit or can_delete %}
+                      <td style="text-align: center; white-space: nowrap;">
+                        {% if can_edit %}
+                          <a href="{% url 'tracker:model_update' ev.pk %}" class="action-link edit" title="Edit record">Edit</a>
+                        {% endif %}
+                        {% if can_edit and can_delete %}
+                          <span style="color: var(--color-line);">|</span>
+                        {% endif %}
+                        {% if can_delete %}
+                          <a href="{% url 'tracker:model_delete' ev.pk %}" class="action-link delete" title="Delete record">Delete</a>
+                        {% endif %}
+                      </td>
+                      {% endif %}
+                    </tr>
+                  {% empty %}
+                    <tr>
+                      <td colspan="{% if can_edit or can_delete %}8{% else %}7{% endif %}" style="text-align:center; padding:2rem;">
+                        No sales data found matching your query.
+                        {% if can_edit %}
+                        <br><br>
+                        <a href="{% url 'tracker:model_create' %}" class="btn">+ Create new record</a>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          {% if top_three %}
+          <section aria-labelledby="top-heading">
+            <h2 id="top-heading">Top {{ top_three|length }} by units sold</h2>
+            <ol class="plain">
+              {% for ev in top_three %}
+                <li><strong>{{ ev.manufacturer.name }} {{ ev.name }}</strong> — {{ ev.units_sold|stringformat:",d" }} units, {{ ev.segment|lower }} segment</li>
+              {% endfor %}
+            </ol>
+          </section>
+          {% endif %}
+        </div>
+
+        <aside aria-labelledby="reading-heading">
+          <h2 id="reading-heading">How to read this</h2>
+          <ul>
+            {% for note in reading_notes %}
+              <li>
+                {% if note.term == "new" %}
+                  Models marked <span class="tag">{{ note.term }}</span> {{ note.definition }}
+                {% else %}
+                  <strong>{{ note.term }}:</strong> {{ note.definition }}
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+          <h3 style="margin-top: 1.5rem;">Your Access Level</h3>
+          <p class="muted">
+            {% if can_delete %}
+              You have <strong>Admin</strong> access — you can create, edit, and delete records.
+            {% elif can_edit %}
+              You have <strong>Editor</strong> access — you can create and edit records.
+            {% else %}
+              You have <strong>Viewer</strong> access — read-only. Contact an admin for write access.
+            {% endif %}
+          </p>
+        </aside>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const form = document.getElementById('sales-filter-form');
+      const searchInput = document.getElementById('search-q');
+      const segSelect = document.getElementById('filter-seg');
+      const tbody = document.getElementById('sales-tbody');
+      const countEl = document.getElementById('record-count');
+      if (!form || !tbody) return;
+
+      let debounceTimer = null;
+      const apiUrl = "{% url 'tracker:api_sales_search' %}";
+
+      async function fetchFilteredSales() {
+        const q = searchInput ? searchInput.value.trim() : '';
+        const segment = segSelect ? segSelect.value.trim() : '';
+        const params = new URLSearchParams({ q: q, segment: segment });
+        try {
+          const res = await fetch(`${apiUrl}?${params.toString()}`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (countEl) countEl.textContent = data.count;
+
+          tbody.innerHTML = '';
+          if (!data.results || data.results.length === 0) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = (data.can_edit || data.can_delete) ? 8 : 7;
+            td.style.cssText = 'text-align:center; padding:2rem;';
+            td.textContent = 'No sales data found matching your query.';
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+            return;
+          }
+
+          data.results.forEach((ev, idx) => {
+            const tr = document.createElement('tr');
+            const addCell = (text, cls) => {
+              const td = document.createElement('td');
+              if (cls) td.className = cls;
+              td.textContent = text;
+              tr.appendChild(td);
+              return td;
+            };
+            addCell(String(idx + 1));
+
+            const mfgTd = document.createElement('td');
+            const strong = document.createElement('strong');
+            strong.textContent = ev.manufacturer;
+            mfgTd.appendChild(strong);
+            tr.appendChild(mfgTd);
+
+            const nameTd = document.createElement('td');
+            const link = document.createElement('a');
+            link.href = ev.detail_url;
+            link.style.fontWeight = '500';
+            link.textContent = ev.name;
+            nameTd.appendChild(link);
+            tr.appendChild(nameTd);
+
+            const segTd = document.createElement('td');
+            const tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = ev.segment;
+            segTd.appendChild(tag);
+            tr.appendChild(segTd);
+
+            addCell(ev.region);
+            addCell(ev.units_formatted, 'num');
+            addCell(ev.yoy_change, 'num');
+
+            if (data.can_edit || data.can_delete) {
+              const actTd = document.createElement('td');
+              actTd.style.cssText = 'text-align: center; white-space: nowrap;';
+              if (ev.edit_url) {
+                const eLink = document.createElement('a');
+                eLink.href = ev.edit_url;
+                eLink.className = 'action-link edit';
+                eLink.textContent = 'Edit';
+                actTd.appendChild(eLink);
+              }
+              if (ev.edit_url && ev.delete_url) {
+                const sep = document.createElement('span');
+                sep.style.color = 'var(--color-line)';
+                sep.textContent = ' | ';
+                actTd.appendChild(sep);
+              }
+              if (ev.delete_url) {
+                const dLink = document.createElement('a');
+                dLink.href = ev.delete_url;
+                dLink.className = 'action-link delete';
+                dLink.textContent = 'Delete';
+                actTd.appendChild(dLink);
+              }
+              tr.appendChild(actTd);
+            }
+            tbody.appendChild(tr);
+          });
+        } catch (err) {
+          console.error('AJAX search failed:', err);
+        }
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(fetchFilteredSales, 220);
+        });
+      }
+      if (segSelect) {
+        segSelect.addEventListener('change', fetchFilteredSales);
+      }
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        fetchFilteredSales();
+      });
+    })();
+  </script>
+{% endblock %}
