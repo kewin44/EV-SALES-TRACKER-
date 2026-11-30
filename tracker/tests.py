@@ -584,7 +584,7 @@ class VersionControlTestCase(TestCase):
             'commit_message': 'Unauthorized commit attempt',
         })
         self.assertEqual(res.status_code, 302)
-        self.assertEqual(res.url, reverse('tracker:home'))
+        self.assertEqual(res.url, reverse('tracker:sales_data'))
 
     def test_version_control_commit_admin_empty_message_rejected(self):
         self.client.login(username='vc_admin', password='password123')
