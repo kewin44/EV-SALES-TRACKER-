@@ -13,8 +13,9 @@ urlpatterns = [
     path('profile/', views.profile_view, name='profile'),
     path('profile/remove-avatar/', views.profile_remove_avatar, name='profile_remove_avatar'),
 
-    # READ: Home & Sales Data List (requires login, any role)
+    # READ: Home, Analytics Dashboard & Sales Data List (requires login, any role)
     path('', views.home, name='home'),
+    path('dashboard/', views.dashboard, name='dashboard'),
     path('sales-data/', views.sales_data, name='sales_data'),
 
     # CREATE: Add new EV Model (requires editor role)

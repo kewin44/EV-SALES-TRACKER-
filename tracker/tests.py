@@ -563,6 +563,9 @@ class VersionControlTestCase(TestCase):
         self.viewer = User.objects.create_user(username='vc_viewer', password='password123')
         assign_role(self.viewer, 'viewer')
 
+        self.editor = User.objects.create_user(username='vc_editor', password='password123')
+        assign_role(self.editor, 'editor')
+
         self.admin_user = User.objects.create_user(username='vc_admin', password='password123')
         assign_role(self.admin_user, 'admin')
 
@@ -571,12 +574,23 @@ class VersionControlTestCase(TestCase):
         self.assertEqual(res.status_code, 302)
         self.assertIn(reverse('tracker:login'), res.url)
 
-    def test_version_control_page_renders_git_info(self):
+    def test_version_control_forbidden_for_viewer(self):
         self.client.login(username='vc_viewer', password='password123')
+        res = self.client.get(reverse('tracker:version_control'))
+        self.assertEqual(res.status_code, 302)
+        self.assertEqual(res.url, reverse('tracker:sales_data'))
+
+        home_res = self.client.get(reverse('tracker:home'))
+        self.assertEqual(home_res.status_code, 200)
+        self.assertNotContains(home_res, reverse('tracker:version_control'))
+
+    def test_version_control_page_renders_git_info_for_editor(self):
+        self.client.login(username='vc_editor', password='password123')
         res = self.client.get(reverse('tracker:version_control'))
         self.assertEqual(res.status_code, 200)
         self.assertTrue(res.context['git_available'])
         self.assertFalse(res.context['can_commit'])
+        self.assertContains(res, reverse('tracker:version_control'))
 
     def test_version_control_commit_forbidden_for_viewer(self):
         self.client.login(username='vc_viewer', password='password123')
@@ -593,6 +607,72 @@ class VersionControlTestCase(TestCase):
         }, follow=True)
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, 'Please enter a commit message.')
+
+
+class DashboardTestCase(TestCase):
+    """Test suite for the live database-driven VoltTrack Dashboard."""
+
+    def setUp(self):
+        self.client = Client()
+        self.viewer = User.objects.create_user(username='dash_viewer', password='password123')
+        assign_role(self.viewer, 'viewer')
+
+        self.editor = User.objects.create_user(username='dash_editor', password='password123')
+        assign_role(self.editor, 'editor')
+
+        self.mfg = Manufacturer.objects.create(name='Tata Motors')
+        self.seg = VehicleSegment.objects.create(name='Compact SUV', avg_range_km=420)
+        self.region = SalesRegion.objects.create(name='West', hub_city='Mumbai', charging_stations=650)
+        self.ev = EVModel.objects.create(
+            manufacturer=self.mfg,
+            segment_category=self.seg,
+            name='Nexon EV',
+            segment='Compact SUV',
+            region='West',
+            units_sold=5000,
+            yoy_change='+40%',
+            quarter='Q3 2025',
+        )
+        QuarterlySalesRecord.objects.create(
+            ev_model=self.ev,
+            sales_region=self.region,
+            quarter='Q3 2025',
+            units_sold=2500,
+            revenue_crores=375.50,
+        )
+        VehicleReview.objects.create(
+            ev_model=self.ev,
+            author=self.viewer,
+            rating=5,
+            comment='Great city range and reliability.',
+        )
+
+    def test_home_page_renders_original_overview(self):
+        self.client.login(username='dash_viewer', password='password123')
+        res = self.client.get(reverse('tracker:home'))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "Watching India's EV market shift, one quarter at a time")
+        self.assertContains(res, reverse('tracker:dashboard'))
+
+    def test_dashboard_renders_live_metrics_and_breakdowns(self):
+        self.client.login(username='dash_viewer', password='password123')
+        res = self.client.get(reverse('tracker:dashboard'))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.context['total_units'], 5000)
+        self.assertEqual(res.context['total_revenue_crores'], 375.5)
+        self.assertEqual(res.context['review_count'], 1)
+        self.assertEqual(res.context['avg_rating'], 5.0)
+        self.assertEqual(len(res.context['manufacturer_breakdown']), 1)
+        self.assertEqual(len(res.context['region_breakdown']), 1)
+        self.assertContains(res, 'VoltTrack Dashboard')
+        self.assertNotContains(res, '+ Add EV Model')
+
+    def test_dashboard_shows_editor_actions(self):
+        self.client.login(username='dash_editor', password='password123')
+        res = self.client.get(reverse('tracker:dashboard'))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, '+ Add EV Model')
+
 
 
 

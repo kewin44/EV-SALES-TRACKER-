@@ -8,7 +8,7 @@
   <meta name="description" content="{% block description %}VoltTrack tracks electric vehicle sales across manufacturers, models, and regions with an open dataset.{% endblock %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=2.5">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}?v=2.7">
   {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -24,6 +24,7 @@
       <nav class="primary-nav" aria-label="Primary">
         <ul>
           <li><a href="{% url 'tracker:home' %}" {% block nav_home %}{% endblock %}>Home</a></li>
+          <li><a href="{% url 'tracker:dashboard' %}" {% block nav_dashboard %}{% endblock %}>Dashboard</a></li>
           <li><a href="{% url 'tracker:sales_data' %}" {% block nav_sales %}{% endblock %}>Sales Data</a></li>
           <li><a href="{% url 'tracker:document_list' %}" {% block nav_docs %}{% endblock %}>Reports &amp; Files</a></li>
           <li>
@@ -32,7 +33,9 @@
               <span class="nav-visit-pill" title="{{ session_visit_count|default:'1' }} visit{{ session_visit_count|pluralize }} in this session">{{ session_visit_count|default:"1" }}</span>
             </a>
           </li>
-          <li><a href="{% url 'tracker:version_control' %}" {% block nav_vc %}{% endblock %}>Version Control</a></li>
+          {% if can_edit %}
+            <li><a href="{% url 'tracker:version_control' %}" {% block nav_vc %}{% endblock %}>Version Control</a></li>
+          {% endif %}
           <li><a href="{% url 'tracker:about' %}" {% block nav_about %}{% endblock %}>About &amp; Contact</a></li>
         </ul>
       </nav>

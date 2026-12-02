@@ -1,0 +1,339 @@
+{% extends "tracker/base.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block nav_dashboard %}aria-current="page"{% endblock %}
+
+{% block content %}
+<main id="main-content">
+  <div class="wrap dash-wrap">
+
+    <!-- Dashboard Header + Role-Based Quick Actions -->
+    <section class="dash-header" aria-labelledby="dash-heading">
+      <div>
+        <p class="eyebrow">Live EV Market Analytics &middot; Q3 2025</p>
+        <h1 id="dash-heading">VoltTrack Dashboard</h1>
+        <p class="muted" style="margin: 0;">
+          Signed in as <strong>{{ user.username }}</strong>
+          <span class="role-badge role-{{ user_role|default:'viewer' }}">{{ user_role|default:"viewer" }}</span>
+          &middot; Tracking <strong>{{ total_models }}</strong> EV model{{ total_models|pluralize }} across <strong>{{ region_count }}</strong> Indian region{{ region_count|pluralize }}.
+        </p>
+      </div>
+      <div class="dash-actions">
+        <a class="btn btn-secondary" href="{% url 'tracker:sales_data' %}">Sales Data Table</a>
+        <a class="btn btn-secondary" href="{% url 'tracker:document_list' %}">Reports ({{ document_count }})</a>
+        {% if can_edit %}
+          <a class="btn" href="{% url 'tracker:model_create' %}">+ Add EV Model</a>
+          <a class="btn btn-secondary" href="{% url 'tracker:document_upload' %}">Upload File</a>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- 4-Card Live KPI Summary Strip -->
+    <section class="dash-kpi-grid" aria-label="Key performance indicators">
+      <div class="dash-kpi-card dash-kpi-primary">
+        <span class="dash-kpi-label">Total EV Units Sold</span>
+        <strong class="dash-kpi-value">{{ hero_stat }}</strong>
+        <span class="dash-kpi-sub">
+          {% if top_model %}
+            Top seller: <a href="{% url 'tracker:model_detail' top_model.pk %}">{{ top_model.manufacturer.name }} {{ top_model.name }}</a>
+          {% else %}
+            Across all tracked models
+          {% endif %}
+        </span>
+      </div>
+
+      <div class="dash-kpi-card">
+        <span class="dash-kpi-label">Manufacturers &amp; Segments</span>
+        <strong class="dash-kpi-value">{{ manufacturer_count }} <span class="dash-kpi-unit">OEMs</span></strong>
+        <span class="dash-kpi-sub">{{ total_models }} models across {{ segment_count }} segments</span>
+      </div>
+
+      <div class="dash-kpi-card">
+        <span class="dash-kpi-label">Average YoY Growth</span>
+        <strong class="dash-kpi-value dash-kpi-accent">{{ avg_growth }}</strong>
+        <span class="dash-kpi-sub">Mean year-over-year volume momentum</span>
+      </div>
+
+      <div class="dash-kpi-card">
+        <span class="dash-kpi-label">Regional Revenue &amp; Reviews</span>
+        <strong class="dash-kpi-value">&#8377;{{ total_revenue_crores }} Cr</strong>
+        <span class="dash-kpi-sub">
+          {{ review_count }} review{{ review_count|pluralize }}{% if avg_rating %} ({{ avg_rating }}/5 avg){% endif %} &middot; {{ total_downloads }} download{{ total_downloads|pluralize }}
+        </span>
+      </div>
+    </section>
+
+    <!-- Analytics Charts Row: Manufacturer Share + Regional/Segment Switcher -->
+    <section class="dash-charts-grid" aria-label="Sales analytics charts">
+
+      <!-- Left Chart: Sales by Manufacturer -->
+      <article class="dash-card" aria-labelledby="mfg-chart-heading">
+        <div class="dash-card-head">
+          <div>
+            <h2 id="mfg-chart-heading">Sales by Manufacturer</h2>
+            <p class="muted" style="margin: 0; font-size: 0.88rem;">Unit volume and market share across tracked OEMs</p>
+          </div>
+          <a href="{% url 'tracker:sales_data' %}" class="dash-link">All models &rarr;</a>
+        </div>
+
+        {% if manufacturer_breakdown %}
+          <div class="dash-bar-list">
+            {% for item in manufacturer_breakdown %}
+              <div class="dash-bar-row">
+                <div class="dash-bar-meta">
+                  <span class="dash-bar-title">
+                    <strong>{{ item.name }}</strong>
+                    <span class="muted">({{ item.model_count }} model{{ item.model_count|pluralize }})</span>
+                  </span>
+                  <span class="dash-bar-nums">
+                    <strong>{{ item.units|floatformat:0 }}</strong> units &middot; {{ item.share_pct }}%
+                  </span>
+                </div>
+                <div class="dash-bar-track" role="progressbar" aria-valuenow="{{ item.share_pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ item.name }} market share {{ item.share_pct }} percent">
+                  <div class="dash-bar-fill {% if item.is_leader %}is-leader{% endif %}" data-width="{{ item.bar_pct }}"></div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="muted">No manufacturer sales data available yet.</p>
+        {% endif %}
+      </article>
+
+      <!-- Right Chart: Regional & Segment Breakdown (Interactive Tabs) -->
+      <article class="dash-card" aria-labelledby="mix-chart-heading">
+        <div class="dash-card-head">
+          <div>
+            <h2 id="mix-chart-heading">Market Mix</h2>
+            <p class="muted" style="margin: 0; font-size: 0.88rem;">Switch between regional sales and vehicle segments</p>
+          </div>
+          <div class="dash-tabs" role="tablist" aria-label="Breakdown view">
+            <button type="button" class="dash-tab is-active" role="tab" aria-selected="true" data-dash-tab="regions">Regions</button>
+            <button type="button" class="dash-tab" role="tab" aria-selected="false" data-dash-tab="segments">Segments</button>
+          </div>
+        </div>
+
+        <!-- Tab Panel 1: Regions -->
+        <div id="dash-panel-regions" class="dash-tab-panel">
+          {% if region_breakdown %}
+            <div class="dash-bar-list">
+              {% for reg in region_breakdown %}
+                <div class="dash-bar-row">
+                  <div class="dash-bar-meta">
+                    <span class="dash-bar-title">
+                      <strong>{{ reg.name }}</strong>
+                      <span class="muted">({{ reg.hub_city }} &middot; {{ reg.charging_stations }} chargers)</span>
+                    </span>
+                    <span class="dash-bar-nums">
+                      <strong>{{ reg.units }}</strong> units &middot; &#8377;{{ reg.revenue_crores }} Cr
+                    </span>
+                  </div>
+                  <div class="dash-bar-track">
+                    <div class="dash-bar-fill {% if reg.is_leader %}is-leader{% endif %}" data-width="{{ reg.bar_pct }}"></div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="muted">No quarterly regional records found yet.</p>
+          {% endif %}
+        </div>
+
+        <!-- Tab Panel 2: Segments -->
+        <div id="dash-panel-segments" class="dash-tab-panel" hidden>
+          {% if segment_breakdown %}
+            <div class="dash-bar-list">
+              {% for seg in segment_breakdown %}
+                <div class="dash-bar-row">
+                  <div class="dash-bar-meta">
+                    <span class="dash-bar-title">
+                      <strong>{{ seg.name }}</strong>
+                      <span class="muted">({{ seg.model_count }} model{{ seg.model_count|pluralize }})</span>
+                    </span>
+                    <span class="dash-bar-nums">
+                      <strong>{{ seg.units }}</strong> units &middot; {{ seg.share_pct }}%
+                    </span>
+                  </div>
+                  <div class="dash-bar-track">
+                    <div class="dash-bar-fill {% if seg.is_leader %}is-leader{% endif %}" data-width="{{ seg.bar_pct }}"></div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="muted">No segment breakdown available yet.</p>
+          {% endif %}
+        </div>
+      </article>
+
+    </section>
+
+    <!-- Main Operational Grid: Top Models Leaderboard + Live Activity Sidebar -->
+    <section class="dash-main-grid" aria-label="Leaderboard and recent activity">
+
+      <!-- Left: Top Performing EV Models Table -->
+      <article class="dash-card" aria-labelledby="top-models-heading">
+        <div class="dash-card-head">
+          <div>
+            <h2 id="top-models-heading">Top Selling EV Models</h2>
+            <p class="muted" style="margin: 0; font-size: 0.88rem;">Ranked by units sold &mdash; click any model for specs, regional sales, and reviews</p>
+          </div>
+          <a href="{% url 'tracker:sales_data' %}" class="dash-link">Full dataset &rarr;</a>
+        </div>
+
+        {% if top_models %}
+          <div class="dash-table-wrap">
+            <table class="dash-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Model</th>
+                  <th>Segment</th>
+                  <th>Price</th>
+                  <th>YoY</th>
+                  <th style="text-align: right;">Units Sold</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ev in top_models %}
+                  <tr>
+                    <td class="muted">{{ forloop.counter }}</td>
+                    <td>
+                      <a href="{% url 'tracker:model_detail' ev.pk %}" class="dash-model-link">
+                        <strong>{{ ev.name }}</strong>
+                      </a>
+                      <div class="muted" style="font-size: 0.8rem;">{{ ev.manufacturer.name }} &middot; {{ ev.battery_kwh }} kWh</div>
+                    </td>
+                    <td>{{ ev.segment }}</td>
+                    <td>&#8377;{{ ev.base_price_lakhs }} L</td>
+                    <td><span class="dash-yoy-pill">{{ ev.yoy_change }}</span></td>
+                    <td style="text-align: right;"><strong>{{ ev.units_sold }}</strong></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="muted">No EV models added yet.</p>
+        {% endif %}
+      </article>
+
+      <!-- Right Sidebar: Recent Reviews, Recent Files, and Session Summary -->
+      <aside class="dash-sidebar" aria-label="Recent updates and session activity">
+
+        <!-- Recent Reviews & Reports -->
+        <div class="dash-card">
+          <div class="dash-card-head">
+            <h2 style="font-size: 1.15rem; margin: 0;">Recent Files &amp; Reviews</h2>
+            <a href="{% url 'tracker:document_list' %}" class="dash-link">Files &rarr;</a>
+          </div>
+
+          {% if recent_documents %}
+            <p class="dash-mini-heading">Latest Reports</p>
+            <ul class="dash-feed-list">
+              {% for doc in recent_documents %}
+                <li>
+                  <div>
+                    <a href="{% url 'tracker:document_download' doc.pk %}" class="dash-feed-title">{{ doc.title }}</a>
+                    <span class="muted" style="display: block; font-size: 0.78rem;">
+                      {{ doc.extension|upper }} &middot; {{ doc.size_formatted }} &middot; {{ doc.download_count }} download{{ doc.download_count|pluralize }}
+                    </span>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+
+          {% if recent_reviews %}
+            <p class="dash-mini-heading" style="margin-top: 1rem;">Latest Reviews</p>
+            <ul class="dash-feed-list">
+              {% for rev in recent_reviews %}
+                <li>
+                  <div>
+                    <a href="{% url 'tracker:model_detail' rev.ev_model.pk %}" class="dash-feed-title">
+                      {{ rev.ev_model.manufacturer.name }} {{ rev.ev_model.name }}
+                    </a>
+                    <span class="dash-rating-badge">{{ rev.rating }}/5</span>
+                    <span class="muted" style="display: block; font-size: 0.78rem;">
+                      By {{ rev.author.username }} &middot; {{ rev.comment|truncatechars:65 }}
+                    </span>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+
+          {% if not recent_documents and not recent_reviews %}
+            <p class="muted" style="margin: 0.5rem 0 0;">No uploaded documents or reviews yet.</p>
+          {% endif %}
+        </div>
+
+        <!-- Session & Cookie Card -->
+        <div class="sidebar-session-box" style="margin-top: 0;">
+          <p class="eyebrow" style="margin-bottom: 0.2rem; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em;">Your Session</p>
+          <h3>Session &amp; Activity</h3>
+          <p class="muted">
+            You have visited <strong>{{ session_visit_count }} time{{ session_visit_count|pluralize }}</strong> during this browser session.
+            {% if previous_visit_cookie %}
+              <br><span style="font-size: 0.8rem;">Prior visit (cookie): <code>{{ previous_visit_cookie }}</code></span>
+            {% endif %}
+          </p>
+
+          {% if recently_viewed_models %}
+            <div class="sidebar-recent-list">
+              <span class="eyebrow" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;">Recently Viewed Models</span>
+              <ul>
+                {% for item in recently_viewed_models|slice:":4" %}
+                  <li>
+                    <a href="{% url 'tracker:model_detail' item.id %}" title="View {{ item.manufacturer }} {{ item.name }}">
+                      <strong>{{ item.manufacturer }} {{ item.name }}</strong>
+                      <span class="muted">{{ item.segment }}</span>
+                    </a>
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <div style="margin-top: 0.85rem;">
+            <a href="{% url 'tracker:session_info' %}" class="sidebar-session-link">Inspect Session &amp; Cookies &rarr;</a>
+          </div>
+        </div>
+
+      </aside>
+    </section>
+
+  </div>
+</main>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.dash-bar-fill[data-width]').forEach(function (bar) {
+      bar.style.width = bar.getAttribute('data-width') + '%';
+    });
+
+    const tabs = document.querySelectorAll('[data-dash-tab]');
+    const panels = {
+      regions: document.getElementById('dash-panel-regions'),
+      segments: document.getElementById('dash-panel-segments')
+    };
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        const target = tab.getAttribute('data-dash-tab');
+        tabs.forEach(function (t) {
+          const active = t.getAttribute('data-dash-tab') === target;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        Object.keys(panels).forEach(function (key) {
+          if (panels[key]) {
+            panels[key].hidden = key !== target;
+          }
+        });
+      });
+    });
+  });
+</script>
+{% endblock %}

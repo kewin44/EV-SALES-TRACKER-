@@ -7,18 +7,19 @@
 {% block content %}
   <section class="hero">
     <div class="wrap">
-      <div>
-        <p class="eyebrow">Electric vehicle sales tracker</p>
+      <div class="hero-copy">
+        <p class="hero-pill">Electric Vehicle Sales Tracker &middot; India</p>
         <h1>Watching India's EV market shift, one quarter at a time</h1>
-        <p class="muted">VoltTrack is a student project that collects and organizes electric vehicle sales figures across manufacturers and regions, so the numbers behind the shift to electric are easy to see and easy to check.</p>
-        <p>
-          <a class="btn" href="{% url 'tracker:sales_data' %}">View the sales data</a>
-          <a class="btn btn-secondary" href="{% url 'tracker:document_list' %}" style="margin-left: 0.5rem; background: rgba(255,255,255,0.85); text-decoration: none;">Reports &amp; Downloads</a>
-        </p>
+        <p class="hero-lead">VoltTrack is a full-stack database project that collects and organizes electric vehicle sales figures across manufacturers and regions, so the numbers behind the shift to electric are easy to explore and verify.</p>
+        <div class="hero-cta-group">
+          <a class="btn" href="{% url 'tracker:dashboard' %}">Open Dashboard</a>
+          <a class="btn btn-secondary" href="{% url 'tracker:sales_data' %}">View Sales Data</a>
+          <a class="btn btn-secondary" href="{% url 'tracker:document_list' %}">Reports &amp; Downloads</a>
+        </div>
       </div>
       <div class="hero-visual-stack">
         <div class="hero-car-card">
-          <img src="{% static 'images/hero-ev-car.jpg' %}" alt="Sleek deep forest green electric compact SUV representing India's growing EV market">
+          <img src="{% static 'images/hero-ev-charging.jpg' %}" alt="Deep forest green electric SUV plugged into a modern EV fast-charging station with a glowing emerald-teal charging port">
         </div>
         <div class="stat-hero">
           <p class="stat-number">{{ hero_stat }}</p>
@@ -32,25 +33,35 @@
     <div class="wrap">
 
       <section aria-labelledby="overview-heading">
-        <h2 id="overview-heading">Market snapshot</h2>
+        <div class="section-head-row">
+          <div>
+            <p class="eyebrow">Live Database Summary</p>
+            <h2 id="overview-heading" style="margin-bottom: 0;">Market snapshot</h2>
+          </div>
+          <a href="{% url 'tracker:dashboard' %}" class="dash-link">Explore full analytics &rarr;</a>
+        </div>
         <div class="stat-grid">
           <div class="stat-card">
+            <span class="stat-card-eyebrow">OEMs</span>
             <p class="stat-number">{{ manufacturer_count }}</p>
-            <p class="muted">Manufacturers tracked</p>
+            <p class="muted" style="margin: 0;">Manufacturers tracked</p>
           </div>
           <div class="stat-card">
+            <span class="stat-card-eyebrow">Momentum</span>
             <p class="stat-number">{{ avg_growth }}</p>
-            <p class="muted">Average YoY growth</p>
+            <p class="muted" style="margin: 0;">Average YoY growth</p>
           </div>
           <div class="stat-card">
+            <span class="stat-card-eyebrow">Coverage</span>
             <p class="stat-number">{{ region_count }}</p>
-            <p class="muted">Regions covered</p>
+            <p class="muted" style="margin: 0;">Regions covered</p>
           </div>
         </div>
       </section>
 
       <div class="page-layout">
-        <article aria-labelledby="about-project-heading">
+        <article class="home-article-card" aria-labelledby="about-project-heading">
+          <p class="eyebrow">Project Overview</p>
           <h2 id="about-project-heading">About this project</h2>
           <p>Electric vehicles are one of the fastest-changing categories in the auto industry, and the headlines rarely agree on how fast things are actually moving. VoltTrack was built to answer a simpler question: month by month, who is actually selling EVs, and how many?</p>
           <p>The dataset behind this site covers {{ manufacturer_count }} manufacturers active in the Indian EV market — from mass-market hatchbacks to premium imports — tracked quarterly. It's a sample dataset built for this project rather than an official industry feed, but it's structured the same way a real sales tracker would be.</p>
@@ -61,7 +72,7 @@
           </figure>
 
           <h3>What's on this site</h3>
-          <ul class="plain">
+          <ul class="home-feature-list">
             {% for feature in site_features %}
               <li>{{ feature }}</li>
             {% endfor %}
@@ -69,10 +80,14 @@
         </article>
 
         <aside aria-labelledby="quickfacts-heading">
+          <p class="eyebrow">Highlights</p>
           <h2 id="quickfacts-heading">Quick facts</h2>
-          <ul>
+          <ul class="home-facts-list">
             {% for fact in quick_facts %}
-              <li><strong>{{ fact.label }}:</strong> {{ fact.value }}</li>
+              <li>
+                <span class="home-fact-label">{{ fact.label }}</span>
+                <span class="home-fact-value">{{ fact.value }}</span>
+              </li>
             {% empty %}
               <li>No data available yet.</li>
             {% endfor %}

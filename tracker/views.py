@@ -125,13 +125,12 @@ def home(request):
     regions = set()
     for m in ev_models:
         for part in m.region.replace('&', ',').split(','):
-            regions.add(part.strip())
+            if part.strip():
+                regions.add(part.strip())
     region_count = len(regions)
 
     top_model = ev_models.first()
     user_role = get_user_role(request.user)
-
-    # Count uploaded documents
     document_count = EVDocument.objects.count()
 
     context = {
@@ -167,6 +166,169 @@ def home(request):
     now_str = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     response.set_cookie('last_visit_time', now_str, max_age=30 * 24 * 60 * 60)
     return response
+
+
+@login_required_with_message
+def dashboard(request):
+    """
+    Analytics Dashboard — live database-driven EV market KPIs, regional
+    revenue, manufacturer/segment breakdowns, top models, and activity feed.
+    Accessible to: viewer, editor, admin (any logged-in user).
+    """
+    request.session['last_page'] = 'Analytics Dashboard'
+    previous_visit = request.COOKIES.get('last_visit_time', None)
+
+    ev_models = EVModel.objects.select_related('manufacturer', 'segment_category').all()
+    total_models = ev_models.count()
+    manufacturer_count = Manufacturer.objects.count()
+    segment_count = VehicleSegment.objects.count()
+
+    aggregate_data = EVModel.objects.aggregate(total_units=Sum('units_sold'))
+    total_units = aggregate_data['total_units'] or 0
+
+    growth_values = []
+    for m in ev_models:
+        change = m.yoy_change.strip().replace('%', '').replace('+', '')
+        try:
+            growth_values.append(int(change))
+        except ValueError:
+            pass
+    avg_growth = round(sum(growth_values) / len(growth_values)) if growth_values else 0
+
+    # Manufacturer breakdown for horizontal bar chart
+    mfg_rows = (
+        Manufacturer.objects
+        .annotate(
+            total_units=Sum('models__units_sold'),
+            model_count=Count('models'),
+        )
+        .order_by('-total_units', 'name')
+    )
+    max_mfg_units = max((r.total_units or 0 for r in mfg_rows), default=0)
+    manufacturer_breakdown = []
+    for idx, row in enumerate(mfg_rows):
+        units = row.total_units or 0
+        if units == 0 and row.model_count == 0:
+            continue
+        share_pct = round((units / total_units) * 100, 1) if total_units else 0
+        bar_pct = round((units / max_mfg_units) * 100) if max_mfg_units else 0
+        manufacturer_breakdown.append({
+            'name': row.name,
+            'country': row.country,
+            'units': units,
+            'model_count': row.model_count,
+            'share_pct': share_pct,
+            'bar_pct': max(bar_pct, 4) if units > 0 else 0,
+            'is_leader': idx == 0 and units > 0,
+        })
+
+    # Segment breakdown
+    seg_rows = (
+        EVModel.objects
+        .values('segment')
+        .annotate(total_units=Sum('units_sold'), model_count=Count('id'))
+        .order_by('-total_units', 'segment')
+    )
+    max_seg_units = max((r['total_units'] or 0 for r in seg_rows), default=0)
+    segment_breakdown = []
+    for idx, row in enumerate(seg_rows):
+        units = row['total_units'] or 0
+        share_pct = round((units / total_units) * 100, 1) if total_units else 0
+        bar_pct = round((units / max_seg_units) * 100) if max_seg_units else 0
+        segment_breakdown.append({
+            'name': row['segment'],
+            'units': units,
+            'model_count': row['model_count'],
+            'share_pct': share_pct,
+            'bar_pct': max(bar_pct, 4) if units > 0 else 0,
+            'is_leader': idx == 0 and units > 0,
+        })
+
+    # Regional breakdown from QuarterlySalesRecord + SalesRegion
+    region_rows = (
+        SalesRegion.objects
+        .annotate(
+            total_units=Sum('quarterly_records__units_sold'),
+            total_revenue=Sum('quarterly_records__revenue_crores'),
+        )
+        .order_by('-total_units', 'name')
+    )
+    total_region_units = sum((r.total_units or 0) for r in region_rows)
+    max_region_units = max((r.total_units or 0 for r in region_rows), default=0)
+    total_revenue_crores = sum((float(r.total_revenue or 0) for r in region_rows))
+    region_breakdown = []
+    for idx, row in enumerate(region_rows):
+        units = row.total_units or 0
+        rev = float(row.total_revenue or 0)
+        share_pct = round((units / total_region_units) * 100, 1) if total_region_units else 0
+        bar_pct = round((units / max_region_units) * 100) if max_region_units else 0
+        region_breakdown.append({
+            'name': row.name,
+            'hub_city': row.hub_city,
+            'charging_stations': row.charging_stations,
+            'units': units,
+            'revenue_crores': round(rev, 1),
+            'share_pct': share_pct,
+            'bar_pct': max(bar_pct, 4) if units > 0 else 0,
+            'is_leader': idx == 0 and units > 0,
+        })
+
+    regions_from_models = set()
+    for m in ev_models:
+        for part in m.region.replace('&', ',').split(','):
+            if part.strip():
+                regions_from_models.add(part.strip())
+    region_count = SalesRegion.objects.count() or len(regions_from_models)
+
+    top_models = ev_models[:6]
+    top_model = ev_models.first()
+    user_role = get_user_role(request.user)
+
+    doc_stats = EVDocument.objects.aggregate(
+        doc_count=Count('id'),
+        total_downloads=Sum('download_count'),
+    )
+    document_count = doc_stats['doc_count'] or 0
+    total_downloads = doc_stats['total_downloads'] or 0
+    recent_documents = EVDocument.objects.select_related('uploaded_by', 'related_model')[:3]
+
+    review_stats = VehicleReview.objects.aggregate(
+        review_count=Count('id'),
+        avg_rating=Avg('rating'),
+    )
+    review_count = review_stats['review_count'] or 0
+    avg_rating = round(review_stats['avg_rating'], 1) if review_stats['avg_rating'] else None
+    recent_reviews = VehicleReview.objects.select_related('ev_model__manufacturer', 'author')[:3]
+
+    context = {
+        'page_title': 'Dashboard — VoltTrack EV Sales Tracker',
+        'hero_stat': f'{total_units:,}',
+        'hero_label': 'EV units sold across tracked manufacturers',
+        'total_units': total_units,
+        'manufacturer_count': manufacturer_count,
+        'segment_count': segment_count or len(segment_breakdown),
+        'avg_growth': f'+{avg_growth}%' if avg_growth > 0 else f'{avg_growth}%',
+        'region_count': region_count,
+        'total_models': total_models,
+        'top_model': top_model,
+        'top_models': top_models,
+        'manufacturer_breakdown': manufacturer_breakdown,
+        'segment_breakdown': segment_breakdown,
+        'region_breakdown': region_breakdown,
+        'total_revenue_crores': round(total_revenue_crores, 1),
+        'document_count': document_count,
+        'total_downloads': total_downloads,
+        'recent_documents': recent_documents,
+        'review_count': review_count,
+        'avg_rating': avg_rating,
+        'recent_reviews': recent_reviews,
+        'current_year': datetime.now().year,
+        'user_role': user_role,
+        'session_visit_count': request.session.get('visit_count', 1),
+        'previous_visit_cookie': previous_visit,
+    }
+
+    return render(request, 'tracker/dashboard.html', context)
 
 
 @login_required_with_message
@@ -916,11 +1078,12 @@ def _parse_git_status_line(line):
     return {'code': code.strip() or 'M', 'label': 'Modified', 'badge': 'vc-modified', 'path': path}
 
 
-@login_required_with_message
+@role_required('editor')
 def version_control(request):
     """
     Git Version Control Dashboard — displays current branch, commit history,
     working tree status, and allows Admins to create snapshot commits.
+    Accessible to: editor and admin only (hidden/blocked for viewer).
     """
     request.session['last_page'] = 'Version Control'
 
